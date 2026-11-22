@@ -191,8 +191,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{
             __html: `(function(){
               try {
-                if (typeof console !== 'undefined' && console.log) {
-                  console.log('%c Crafted with precision by Arjun PS %c ' + ${JSON.stringify(siteUrl + '/humans.txt')} + ' ', 'background:#2B62C6;color:#fff;font-weight:bold;padding:4px 8px;border-radius:4px;', 'color:#888;');
+                if (typeof console !== 'undefined' && console.info) {
+                  console.info('%c Crafted with precision by Arjun PS %c ' + ${JSON.stringify(siteUrl + '/humans.txt')} + ' ', 'background:#2B62C6;color:#fff;font-weight:bold;padding:4px 8px;border-radius:4px;', 'color:#888;');
                 }
               } catch(e){}
               try {

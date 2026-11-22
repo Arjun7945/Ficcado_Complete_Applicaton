@@ -42,7 +42,6 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomerJwtAuthenticationFilter customerJwtAuthenticationFilter;
-    private final RateLimitingFilter rateLimitingFilter;
 
     @Value("${app.cors.allowed-origins}")
     private String allowedOriginsRaw;
@@ -52,6 +51,14 @@ public class SecurityConfig {
         http
                 // Disable CSRF — stateless JWT session, not cookie-session
                 .csrf(AbstractHttpConfigurer::disable)
+
+                // VW-015: NGINX gateway is single source of security headers; disable upstream duplicates
+                .headers(headers -> headers
+                        .frameOptions(org.springframework.security.config.annotation.web.configurers.HeadersConfigurer.FrameOptionsConfig::disable)
+                        .contentTypeOptions(org.springframework.security.config.annotation.web.configurers.HeadersConfigurer.ContentTypeOptionsConfig::disable)
+                        .xssProtection(org.springframework.security.config.annotation.web.configurers.HeadersConfigurer.XXssConfig::disable)
+                        .httpStrictTransportSecurity(org.springframework.security.config.annotation.web.configurers.HeadersConfigurer.HstsConfig::disable)
+                )
 
                 // CORS — all origins from env var
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -79,6 +86,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         // Public storefront (read-only GET) & review endpoints — narrow, explicit matchers only
                         .requestMatchers(HttpMethod.GET, "/api/public/products/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/items/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/categories/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/delivery-options").permitAll()
                         .requestMatchers("/api/public/reviews/**").permitAll()
@@ -94,8 +102,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
 
-                // Rate limiting filter first to drop excessive traffic early
-                .addFilterBefore(rateLimitingFilter, UsernamePasswordAuthenticationFilter.class)
+                // VW-022: Java in-memory rate limiter removed; NGINX gateway is the single source of rate limiting
                 // Admin JWT filter before Spring's UsernamePasswordAuthenticationFilter
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 // Customer JWT filter before Spring's UsernamePasswordAuthenticationFilter
@@ -108,13 +115,8 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
-        // Read allowed origins entirely from env var — no hardcoded URLs
-        List<String> origins = Arrays.stream(allowedOriginsRaw.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isBlank())
-                .toList();
-
-        config.setAllowedOrigins(origins);
+        // Gateway (NGINX) manages public CORS origins; Spring allows all incoming upstream origins
+        config.setAllowedOriginPatterns(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Requested-With", "Origin", "Cookie"));
         config.setAllowCredentials(true);   // Required for httpOnly cookie to be sent cross-origin

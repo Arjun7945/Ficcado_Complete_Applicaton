@@ -26,6 +26,11 @@ public class AuthDto {
             String adminName,
             String emailId,
             String role,
-            String notifications
-    ) {}
+            String notifications,
+            Boolean mustChangePassword
+    ) {
+        public AdminSummary(Long id, String adminName, String emailId, String role, String notifications) {
+            this(id, adminName, emailId, role, notifications, false);
+        }
+    }
 }

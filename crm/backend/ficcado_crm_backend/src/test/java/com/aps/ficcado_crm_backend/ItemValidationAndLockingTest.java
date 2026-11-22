@@ -494,8 +494,6 @@ class ItemValidationAndLockingTest {
                     "T-Shirts",
                     "t-shirts",
                     new BigDecimal("699.00"),
-                    new BigDecimal("4.90"),
-                    27,
                     List.of("M", "L"),
                     Map.of("M", true, "L", false),
                     List.of("#FF0000", "#000000"),

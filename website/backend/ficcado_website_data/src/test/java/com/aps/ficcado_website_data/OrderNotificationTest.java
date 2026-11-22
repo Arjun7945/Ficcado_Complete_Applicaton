@@ -49,6 +49,11 @@ class OrderNotificationTest {
 
     private static final String SECRET = "ficcado-internal-service-secret-key-change-in-prod";
 
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        orderNotificationRepository.deleteAll();
+    }
+
     @Test
     @DisplayName("COMPLETED notification: sends confirmation email with invoice and records notification")
     void completedStatusSendsConfirmationEmail() {

@@ -53,6 +53,7 @@ export async function POST(request: Request) {
       name: data.adminName,
       email: data.emailId,
       role: data.role ? data.role.toLowerCase() : 'admin',
+      mustChangePassword: !!data.mustChangePassword,
     };
 
     return new Response(
@@ -62,12 +63,14 @@ export async function POST(request: Request) {
         name: adminObj.name,
         user: adminObj,
         admin: adminObj,
+        mustChangePassword: adminObj.mustChangePassword,
       }),
       { status: 200, headers }
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const error = err as Error;
     return Response.json(
-      { error: err.message || "Couldn't connect to authentication server." },
+      { error: error.message || "Couldn't connect to authentication server." },
       { status: 500 }
     );
   }

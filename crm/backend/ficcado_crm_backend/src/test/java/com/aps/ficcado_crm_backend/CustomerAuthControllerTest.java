@@ -68,6 +68,7 @@ class CustomerAuthControllerTest {
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.token").doesNotExist())
                 .andExpect(cookie().exists("ficcado_customer_session"))
                 .andExpect(cookie().value("ficcado_customer_session", "mock.jwt.token"));
     }
@@ -127,7 +128,7 @@ class CustomerAuthControllerTest {
                 1L, "Jane Doe", "jane@example.com", "9876543210", true, false, 0, Collections.emptyList()
         );
 
-        when(customerAuthService.authenticate("jane@example.com", "Secret123!"))
+        when(customerAuthService.authenticate(eq("jane@example.com"), eq("Secret123!"), any()))
                 .thenReturn(Optional.of(customer));
         when(customerAuthService.generateCustomerToken(customer)).thenReturn("valid.customer.jwt");
         when(customerAuthService.mapToProfileResponse(customer)).thenReturn(profile);
@@ -142,6 +143,7 @@ class CustomerAuthControllerTest {
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.token").doesNotExist())
                 .andExpect(cookie().exists("ficcado_customer_session"))
                 .andExpect(cookie().value("ficcado_customer_session", "valid.customer.jwt"));
     }
@@ -149,7 +151,7 @@ class CustomerAuthControllerTest {
     @Test
     @DisplayName("POST /api/customer/auth/login rejects invalid credentials with 401")
     void login_invalidCredentials_401() throws Exception {
-        when(customerAuthService.authenticate("wrong@example.com", "wrongpass"))
+        when(customerAuthService.authenticate(eq("wrong@example.com"), eq("wrongpass"), any()))
                 .thenReturn(Optional.empty());
 
         Map<String, String> body = Map.of(

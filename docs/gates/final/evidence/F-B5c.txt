@@ -1,0 +1,50 @@
+[2026-11-22T17:36:44.066Z] COMMAND: node scripts/final/f-b5c.mjs
+[2026-11-22T17:36:44.068Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:36:44.068Z] GIT_STATUS_COUNT: 242
+[2026-11-22T17:36:44.068Z] START_TIME: 2026-11-22T17:36:43.904Z
+[2026-11-22T17:36:44.068Z] CHECK_ID: F-B5c - Image Context & Dockerignore Protection (B-CHECK-3)
+[2026-11-22T17:36:44.068Z] ======================================================================
+[2026-11-22T17:36:44.068Z] Checking Docker contexts, compose mounts, and .dockerignore rules for environment leaks...
+[2026-11-22T17:36:44.068Z] [ASSERT] .dockerignore exists at .dockerignore -> PASS
+[2026-11-22T17:36:44.068Z] [ASSERT] .dockerignore contains .env* -> PASS
+[2026-11-22T17:36:44.068Z] [ASSERT] .dockerignore contains *.env -> PASS
+[2026-11-22T17:36:44.068Z] [ASSERT] .dockerignore contains *.generated -> PASS
+[2026-11-22T17:36:44.069Z] [ASSERT] .dockerignore exists at infra/.dockerignore -> PASS
+[2026-11-22T17:36:44.069Z] [ASSERT] infra/.dockerignore contains .env* -> PASS
+[2026-11-22T17:36:44.069Z] [ASSERT] infra/.dockerignore contains *.env -> PASS
+[2026-11-22T17:36:44.069Z] [ASSERT] infra/.dockerignore contains *.generated -> PASS
+[2026-11-22T17:36:44.069Z] [ASSERT] .dockerignore exists at gateway/.dockerignore -> PASS
+[2026-11-22T17:36:44.069Z] [ASSERT] gateway/.dockerignore contains .env* -> PASS
+[2026-11-22T17:36:44.069Z] [ASSERT] gateway/.dockerignore contains *.env -> PASS
+[2026-11-22T17:36:44.069Z] [ASSERT] gateway/.dockerignore contains *.generated -> PASS
+[2026-11-22T17:36:44.069Z] [ASSERT] .dockerignore exists at crm/backend/ficcado_crm_backend/.dockerignore -> PASS
+[2026-11-22T17:36:44.069Z] [ASSERT] crm/backend/ficcado_crm_backend/.dockerignore contains .env* -> PASS
+[2026-11-22T17:36:44.069Z] [ASSERT] crm/backend/ficcado_crm_backend/.dockerignore contains *.env -> PASS
+[2026-11-22T17:36:44.069Z] [ASSERT] crm/backend/ficcado_crm_backend/.dockerignore contains *.generated -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] .dockerignore exists at crm/ficcado_crm_app/.dockerignore -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] crm/ficcado_crm_app/.dockerignore contains .env* -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] crm/ficcado_crm_app/.dockerignore contains *.env -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] crm/ficcado_crm_app/.dockerignore contains *.generated -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] .dockerignore exists at payment/backend/ficcado_payment_gateway_data/.dockerignore -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] payment/backend/ficcado_payment_gateway_data/.dockerignore contains .env* -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] payment/backend/ficcado_payment_gateway_data/.dockerignore contains *.env -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] payment/backend/ficcado_payment_gateway_data/.dockerignore contains *.generated -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] .dockerignore exists at website/backend/ficcado_website_data/.dockerignore -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] website/backend/ficcado_website_data/.dockerignore contains .env* -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] website/backend/ficcado_website_data/.dockerignore contains *.env -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] website/backend/ficcado_website_data/.dockerignore contains *.generated -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] .dockerignore exists at website/frontend/.dockerignore -> PASS
+[2026-11-22T17:36:44.070Z] [ASSERT] website/frontend/.dockerignore contains .env* -> PASS
+[2026-11-22T17:36:44.071Z] [ASSERT] website/frontend/.dockerignore contains *.env -> PASS
+[2026-11-22T17:36:44.071Z] [ASSERT] website/frontend/.dockerignore contains *.generated -> PASS
+[2026-11-22T17:36:44.071Z] 
+--- Checking infra/docker-compose.yml volume mounts ---
+[2026-11-22T17:36:44.071Z] [ASSERT] infra/docker-compose.yml contains zero volume mounts for .env files -> PASS
+[2026-11-22T17:36:44.071Z] 
+--- Checking for Dockerfiles in repository ---
+[2026-11-22T17:36:44.123Z] Total custom Dockerfiles scanned: 0
+[2026-11-22T17:36:44.123Z] [ASSERT] Image context and Dockerignore environment isolation verified -> PASS
+[2026-11-22T17:36:44.123Z] ======================================================================
+[2026-11-22T17:36:44.123Z] END_TIME: 2026-11-22T17:36:44.123Z
+[2026-11-22T17:36:44.123Z] DURATION_MS: 219
+[2026-11-22T17:36:44.123Z] FINAL_VERDICT: PASS

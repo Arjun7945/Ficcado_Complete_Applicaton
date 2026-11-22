@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -82,6 +83,14 @@ public class SaleService {
                             .formatted(lineItem.getItemName()));
                 }
             });
+        }
+
+        // VW-003: Fixed deterministic lock order (item id, then size) to eliminate deadlock cycles (SQLSTATE 40P01)
+        if (sale.getLineItems() != null) {
+            sale.getLineItems().sort(Comparator
+                    .comparing((SaleLineItem li) -> li.getItem() != null && li.getItem().getId() != null ? li.getItem().getId() : 0L)
+                    .thenComparing(li -> li.getSize() != null ? li.getSize() : "")
+            );
         }
 
         // Deduct inventory based on fulfilment source

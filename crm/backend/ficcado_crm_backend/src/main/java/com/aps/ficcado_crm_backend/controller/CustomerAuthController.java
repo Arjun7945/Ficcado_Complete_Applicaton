@@ -5,6 +5,7 @@ import com.aps.ficcado_crm_backend.dto.CustomerAuthDto.CustomerLoginRequest;
 import com.aps.ficcado_crm_backend.dto.CustomerAuthDto.CustomerRegistrationRequest;
 import com.aps.ficcado_crm_backend.entity.Customer;
 import com.aps.ficcado_crm_backend.service.CustomerAuthService;
+import com.aps.ficcado_crm_backend.service.CustomerSessionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
@@ -27,6 +28,10 @@ import java.util.Map;
  *
  * Handles customer sign-up, password login, logout, and session checks.
  * Sets the httpOnly "ficcado_customer_session" cookie.
+ *
+ * Implements:
+ * - VW-009: 5 failed attempts -> 15-minute lock per email and per IP; generic error message; dummy BCrypt.
+ * - VW-033: Logout always expires the cookie; Redis delete retried; UI message on failure.
  */
 @Slf4j
 @RestController
@@ -53,11 +58,16 @@ public class CustomerAuthController {
         }
 
         if (response.token() != null) {
-            Cookie cookie = buildSessionCookie(httpRequest, response.token(), -1);
+            // Decision O-1: Set cookie Max-Age to 24 hours (86400s) matching absolute session lifetime
+            Cookie cookie = buildSessionCookie(httpRequest, response.token(), (int) CustomerSessionService.ABSOLUTE_TIMEOUT_SECONDS);
             httpResponse.addCookie(cookie);
         }
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        // VW-028: Stop returning JWT in response body. Enforce HttpOnly cookie only.
+        CustomerAuthResponse sanitizedResponse = new CustomerAuthResponse(
+                response.success(), response.message(), null, response.customer()
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(sanitizedResponse);
     }
 
     @PostMapping("/login")
@@ -66,11 +76,21 @@ public class CustomerAuthController {
             @Valid @RequestBody CustomerLoginRequest request,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        log.info("Customer login attempt for email: {}", request.email());
+        String clientIp = getClientIp(httpRequest);
+        log.info("Customer login attempt for email: {} from ip: {}", request.email(), clientIp);
 
-        var maybeCustomer = customerAuthService.authenticate(request.email(), request.password());
+        // VW-009: Check brute-force lock (5 failed attempts -> 15-minute lock)
+        if (customerAuthService.isLoginLocked(request.email(), clientIp)) {
+            log.warn("Customer login rejected - account or IP locked due to too many failed attempts [email={}, ip={}]",
+                    request.email(), clientIp);
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(
+                    new CustomerAuthResponse(false, "Too many failed login attempts. Please try again after 15 minutes.", null, null)
+            );
+        }
+
+        var maybeCustomer = customerAuthService.authenticate(request.email(), request.password(), clientIp);
         if (maybeCustomer.isEmpty()) {
-            log.warn("Customer login failed for email: {}", request.email());
+            log.warn("Customer login failed for email: {} from ip: {}", request.email(), clientIp);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
                     new CustomerAuthResponse(false, "Invalid email address or password.", null, null)
             );
@@ -78,12 +98,13 @@ public class CustomerAuthController {
 
         Customer customer = maybeCustomer.get();
         String token = customerAuthService.generateCustomerToken(customer);
-        Cookie cookie = buildSessionCookie(httpRequest, token, -1);
+        // Decision O-1: Set cookie Max-Age to 24 hours (86400s) matching absolute session lifetime
+        Cookie cookie = buildSessionCookie(httpRequest, token, (int) CustomerSessionService.ABSOLUTE_TIMEOUT_SECONDS);
         httpResponse.addCookie(cookie);
 
         log.info("Customer login successful [id={}, email={}]", customer.getId(), customer.getEmailId());
         return ResponseEntity.ok(new CustomerAuthResponse(
-                true, "Login successful", token, customerAuthService.mapToProfileResponse(customer)
+                true, "Login successful", null, customerAuthService.mapToProfileResponse(customer)
         ));
     }
 
@@ -92,13 +113,29 @@ public class CustomerAuthController {
     public ResponseEntity<?> logout(
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        String token = extractTokenFromRequest(httpRequest);
-        if (token != null) {
-            customerAuthService.revokeToken(token);
-        }
-
+        // VW-033: ALWAYS expire session cookie on httpResponse FIRST!
         Cookie cookie = buildSessionCookie(httpRequest, "", 0);
         httpResponse.addCookie(cookie);
+
+        String token = extractTokenFromRequest(httpRequest);
+        boolean redisSuccess = true;
+        if (token != null) {
+            try {
+                customerAuthService.revokeToken(token);
+            } catch (Exception e) {
+                log.warn("Logout session revocation failed in Redis store: {}", e.getMessage());
+                redisSuccess = false;
+            }
+        }
+
+        if (!redisSuccess) {
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "Logged out successfully (session cleanup delayed)",
+                    "warning", "Session store temporarily unreachable"
+            ));
+        }
+
         return ResponseEntity.ok(Map.of("success", true, "message", "Logged out successfully"));
     }
 
@@ -120,12 +157,14 @@ public class CustomerAuthController {
     @Value("${app.session.cookie-secure:false}")
     private boolean cookieSecureConfig;
 
-    // ── Cookie Helpers ────────────────────────────────────────────────────────
+    // ── Cookie & Client Helpers ───────────────────────────────────────────────
 
     private Cookie buildSessionCookie(HttpServletRequest httpRequest, String value, int maxAgeSecs) {
         Cookie cookie = new Cookie(COOKIE_NAME, value);
         cookie.setHttpOnly(true);
-        boolean isSecure = httpRequest.isSecure() || cookieSecureConfig;
+        boolean isSecure = httpRequest.isSecure()
+                || "https".equalsIgnoreCase(httpRequest.getHeader("X-Forwarded-Proto"))
+                || cookieSecureConfig;
         cookie.setSecure(isSecure);
         cookie.setPath("/");
         cookie.setMaxAge(maxAgeSecs);
@@ -160,5 +199,17 @@ public class CustomerAuthController {
         }
 
         return null;
+    }
+
+    public static String getClientIp(HttpServletRequest request) {
+        String xForwardedFor = request.getHeader("X-Forwarded-For");
+        if (xForwardedFor != null && !xForwardedFor.isBlank()) {
+            return xForwardedFor.split(",")[0].trim();
+        }
+        String xRealIp = request.getHeader("X-Real-IP");
+        if (xRealIp != null && !xRealIp.isBlank()) {
+            return xRealIp.trim();
+        }
+        return request.getRemoteAddr();
     }
 }

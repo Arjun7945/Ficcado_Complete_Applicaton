@@ -6,7 +6,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpEntity;
@@ -30,21 +29,53 @@ class OutboxEventRelayServiceTest {
     private OutboxEventRepository outboxEventRepository;
 
     @Mock
+    private RabbitOrderNotificationPublisher mockRabbitPublisher;
+
+    @Mock
     private RestTemplate mockRestTemplate;
 
     private OutboxEventRelayService relayService;
 
     @BeforeEach
     void setUp() {
-        relayService = new OutboxEventRelayService(outboxEventRepository);
+        relayService = new OutboxEventRelayService(outboxEventRepository, mockRabbitPublisher);
         ReflectionTestUtils.setField(relayService, "restTemplate", mockRestTemplate);
         ReflectionTestUtils.setField(relayService, "websiteDataUrl", "http://localhost:8082");
         ReflectionTestUtils.setField(relayService, "internalSecret", "test-secret");
+        ReflectionTestUtils.setField(relayService, "outboxTransport", "AMQP");
     }
 
     @Test
-    @DisplayName("Should successfully relay pending outbox events and mark as SENT")
-    void testRelayPendingEventsSuccess() {
+    @DisplayName("Should successfully relay pending outbox events via RabbitMQ and mark as SENT")
+    void testRelayPendingEventsAmqpSuccess() {
+        OutboxEvent event = OutboxEvent.builder()
+                .id(1L)
+                .aggregateId("TX-12345")
+                .eventType("order-status")
+                .payload("{\"status\":\"COMPLETED\"}")
+                .status("PENDING")
+                .createdAt(Instant.now())
+                .build();
+
+        when(outboxEventRepository.findTop50ByStatusOrderByCreatedAtAsc("PENDING"))
+                .thenReturn(List.of(event));
+
+        int dispatched = relayService.relayPendingEventsNow();
+
+        assertEquals(1, dispatched);
+        assertEquals("SENT", event.getStatus());
+        assertNotNull(event.getProcessedAt());
+
+        verify(mockRabbitPublisher, times(1)).publish(eq("order.status.completed"), eq("{\"status\":\"COMPLETED\"}"), eq("TX-12345"));
+        verify(outboxEventRepository, times(1)).save(event);
+        verifyNoInteractions(mockRestTemplate);
+    }
+
+    @Test
+    @DisplayName("Should successfully relay pending outbox events via HTTP when transport=HTTP")
+    void testRelayPendingEventsHttpSuccess() {
+        ReflectionTestUtils.setField(relayService, "outboxTransport", "HTTP");
+
         OutboxEvent event = OutboxEvent.builder()
                 .id(1L)
                 .aggregateId("TX-12345")
@@ -67,10 +98,11 @@ class OutboxEventRelayServiceTest {
         assertNotNull(event.getProcessedAt());
 
         verify(outboxEventRepository, times(1)).save(event);
+        verifyNoInteractions(mockRabbitPublisher);
     }
 
     @Test
-    @DisplayName("Should return 0 and skip HTTP call when no pending events exist")
+    @DisplayName("Should return 0 and skip publish when no pending events exist")
     void testRelayPendingEventsEmpty() {
         when(outboxEventRepository.findTop50ByStatusOrderByCreatedAtAsc("PENDING"))
                 .thenReturn(Collections.emptyList());
@@ -78,13 +110,14 @@ class OutboxEventRelayServiceTest {
         int dispatched = relayService.relayPendingEventsNow();
 
         assertEquals(0, dispatched);
+        verifyNoInteractions(mockRabbitPublisher);
         verifyNoInteractions(mockRestTemplate);
         verify(outboxEventRepository, never()).save(any());
     }
 
     @Test
-    @DisplayName("Should keep event as PENDING if remote call throws an exception")
-    void testRelayPendingEventsNetworkFailure() {
+    @DisplayName("Should keep event as PENDING if RabbitMQ publish throws an exception")
+    void testRelayPendingEventsAmqpFailure() {
         OutboxEvent event = OutboxEvent.builder()
                 .id(2L)
                 .aggregateId("TX-FAIL")
@@ -97,8 +130,8 @@ class OutboxEventRelayServiceTest {
         when(outboxEventRepository.findTop50ByStatusOrderByCreatedAtAsc("PENDING"))
                 .thenReturn(List.of(event));
 
-        when(mockRestTemplate.postForEntity(anyString(), any(HttpEntity.class), eq(String.class)))
-                .thenThrow(new RuntimeException("Connection refused"));
+        doThrow(new RuntimeException("RabbitMQ connection dropped"))
+                .when(mockRabbitPublisher).publish(anyString(), anyString(), anyString());
 
         int dispatched = relayService.relayPendingEventsNow();
 

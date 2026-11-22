@@ -75,13 +75,13 @@ public class DeliveryService {
      * Always computed on the server; client-supplied charges are ignored.
      */
     public BigDecimal calculateDeliveryCharge(String courierId) {
-        if (courierId == null || courierId.isBlank() || "del-standard".equalsIgnoreCase(courierId.trim())) {
+        if (courierId == null || courierId.isBlank() || "del-standard".equalsIgnoreCase(courierId.trim()) || "Express Surface Logistics".equalsIgnoreCase(courierId.trim())) {
             return BigDecimal.ZERO;
         }
 
         String target = courierId.trim();
         Optional<OptionConfig> match = options.stream()
-                .filter(o -> target.equalsIgnoreCase(o.getId()))
+                .filter(o -> target.equalsIgnoreCase(o.getId()) || target.equalsIgnoreCase(o.getName()))
                 .findFirst();
 
         if (match.isPresent()) {
@@ -93,7 +93,7 @@ public class DeliveryService {
         }
 
         // Check fallback if options list empty
-        if ("del-priority".equalsIgnoreCase(target)) {
+        if ("del-priority".equalsIgnoreCase(target) || "Priority Air Courier".equalsIgnoreCase(target)) {
             return BigDecimal.valueOf(99);
         }
 

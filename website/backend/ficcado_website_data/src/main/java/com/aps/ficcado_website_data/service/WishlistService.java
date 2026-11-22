@@ -36,8 +36,9 @@ public class WishlistService {
 
     /**
      * Idempotently adds an item to customer's wishlist.
-     * Enforces the maximum 200 items cap.
+     * Enforces the maximum 200 items cap with PostgreSQL transaction-level advisory locking.
      */
+    @Transactional
     public WishlistItemResponse addToWishlist(Long customerId, Long itemId) {
         if (customerId == null || itemId == null) {
             throw new IllegalArgumentException("Customer ID and Item ID must not be null");
@@ -45,13 +46,16 @@ public class WishlistService {
 
         log.debug("Adding item to wishlist [customerId={}, itemId={}]", customerId, itemId);
 
-        // Check if already in wishlist (idempotent)
+        // 1. Acquire advisory transaction lock for customer to serialize concurrent additions
+        wishlistRepository.acquireAdvisoryLock(customerId);
+
+        // 2. Check if already in wishlist (idempotent)
         var existing = wishlistRepository.findByCustomerIdAndItemId(customerId, itemId);
         if (existing.isPresent()) {
             return new WishlistItemResponse(existing.get().getItemId(), existing.get().getCreatedAt());
         }
 
-        // Check capacity limit
+        // 3. Check capacity limit
         long currentCount = wishlistRepository.countByCustomerId(customerId);
         if (currentCount >= MAX_WISHLIST_ITEMS) {
             log.warn("Customer {} reached maximum wishlist capacity of {} items", customerId, MAX_WISHLIST_ITEMS);

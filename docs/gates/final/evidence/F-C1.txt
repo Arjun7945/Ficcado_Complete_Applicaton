@@ -1,0 +1,92 @@
+[2026-11-22T17:39:49.469Z] COMMAND: node scripts/final/f-c1.mjs
+[2026-11-22T17:39:49.471Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:39:49.471Z] GIT_STATUS_COUNT: 250
+[2026-11-22T17:39:49.471Z] START_TIME: 2026-11-22T17:39:49.315Z
+[2026-11-22T17:39:49.471Z] CHECK_ID: F-C1 - Target Structure & Root Hygiene
+[2026-11-22T17:39:49.471Z] ======================================================================
+[2026-11-22T17:39:49.471Z] Validating repository target structure and root hygiene per §C1...
+[2026-11-22T17:39:49.471Z] 
+--- Checking Root Directory Entries ---
+[2026-11-22T17:39:49.471Z] [ROOT_FILE] Valid file: .dockerignore
+[2026-11-22T17:39:49.472Z] [ROOT_FILE] Valid file: .editorconfig
+[2026-11-22T17:39:49.472Z] [ROOT_FILE] Valid file: .env.example
+[2026-11-22T17:39:49.472Z] [ROOT_FILE] Valid file: .env.production.generated
+[2026-11-22T17:39:49.472Z] [ROOT_DIR] Valid directory: .git
+[2026-11-22T17:39:49.472Z] [ROOT_DIR] Valid directory: .github
+[2026-11-22T17:39:49.472Z] [ROOT_FILE] Valid file: .gitignore
+[2026-11-22T17:39:49.472Z] [ROOT_FILE] Valid file: CHANGELOG.md
+[2026-11-22T17:39:49.472Z] [ROOT_FILE] Valid file: CONTRIBUTING.md
+[2026-11-22T17:39:49.472Z] [ROOT_DIR] Valid directory: crm
+[2026-11-22T17:39:49.472Z] [ROOT_DIR] Valid directory: docs
+[2026-11-22T17:39:49.472Z] [ROOT_FILE] Valid file: Finalcleanup.md
+[2026-11-22T17:39:49.472Z] [ROOT_DIR] Valid directory: gateway
+[2026-11-22T17:39:49.472Z] [ROOT_DIR] Valid directory: infra
+[2026-11-22T17:39:49.472Z] [ROOT_FILE] Valid file: LICENSE
+[2026-11-22T17:39:49.472Z] [ROOT_DIR] Valid directory: loadtests
+[2026-11-22T17:39:49.472Z] [ROOT_DIR] Valid directory: payment
+[2026-11-22T17:39:49.472Z] [ROOT_FILE] Valid file: README.md
+[2026-11-22T17:39:49.472Z] [ROOT_DIR] Valid directory: scripts
+[2026-11-22T17:39:49.472Z] [ROOT_FILE] Valid file: SECURITY.md
+[2026-11-22T17:39:49.472Z] [ROOT_DIR] Valid directory: tests
+[2026-11-22T17:39:49.472Z] [ROOT_DIR] Valid directory: website
+[2026-11-22T17:39:49.472Z] [ASSERT] Root directory contains 0 stray files or directories (stray count: 0) -> PASS
+[2026-11-22T17:39:49.472Z] 
+--- Checking Service Module READMEs ---
+[2026-11-22T17:39:49.472Z] [ASSERT] Service README exists: crm/backend/ficcado_crm_backend/README.md -> PASS
+[2026-11-22T17:39:49.472Z] [ASSERT] Service README exists: website/backend/ficcado_website_data/README.md -> PASS
+[2026-11-22T17:39:49.472Z] [ASSERT] Service README exists: payment/backend/ficcado_payment_gateway_data/README.md -> PASS
+[2026-11-22T17:39:49.472Z] [ASSERT] Service README exists: website/frontend/README.md -> PASS
+[2026-11-22T17:39:49.472Z] [ASSERT] Service README exists: crm/ficcado_crm_app/README.md -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Service README exists: gateway/README.md -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Service README exists: tests/README.md -> PASS
+[2026-11-22T17:39:49.473Z] 
+--- Checking Directory Naming Conventions ---
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: .dockerignore -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: .dockerignore -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: .editorconfig -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: .editorconfig -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: .env.example -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: .env.example -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: .env.production.generated -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: .env.production.generated -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: .git -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: .git -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: .github -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: .github -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: .gitignore -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: .gitignore -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: CHANGELOG.md -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: CHANGELOG.md -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: CONTRIBUTING.md -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: CONTRIBUTING.md -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: crm -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: crm -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: docs -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: docs -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: Finalcleanup.md -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: Finalcleanup.md -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: gateway -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: gateway -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: infra -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: infra -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: LICENSE -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: LICENSE -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: loadtests -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: loadtests -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: payment -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: payment -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: README.md -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: README.md -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: scripts -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: scripts -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: SECURITY.md -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: SECURITY.md -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: tests -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: tests -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] No spaces in entry name: website -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Zero single-C brand spelling in root name: website -> PASS
+[2026-11-22T17:39:49.473Z] [ASSERT] Target structure and root hygiene verified -> PASS
+[2026-11-22T17:39:49.473Z] ======================================================================
+[2026-11-22T17:39:49.473Z] END_TIME: 2026-11-22T17:39:49.473Z
+[2026-11-22T17:39:49.473Z] DURATION_MS: 158
+[2026-11-22T17:39:49.473Z] FINAL_VERDICT: PASS

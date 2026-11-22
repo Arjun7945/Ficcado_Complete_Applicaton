@@ -5,6 +5,7 @@ import com.aps.ficcado_payment_gateway_data.repository.PaymentTransactionReposit
 import com.aps.ficcado_payment_gateway_data.repository.WebhookLogRepository;
 import com.aps.ficcado_payment_gateway_data.service.FiccadoDataSyncService;
 import com.aps.ficcado_payment_gateway_data.service.RazorpayService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +45,12 @@ class RazorpayWebhookControllerTest {
 
     @Autowired
     private WebhookLogRepository webhookLogRepository;
+
+    @BeforeEach
+    void setUp() {
+        webhookLogRepository.deleteAll();
+        transactionRepository.deleteAll();
+    }
 
     @Test
     @DisplayName("webhook rejects requests with missing or invalid signature")
@@ -222,5 +229,24 @@ class RazorpayWebhookControllerTest {
 
         PaymentTransaction updated = transactionRepository.findByRazorpayOrderId(orderId).orElseThrow();
         assertEquals("REFUNDED", updated.getPaymentStatus());
+    }
+
+    @Test
+    @DisplayName("VW-029 Proof: Webhook alias /api/payments/webhooks/razorpay is active and behaves identically")
+    void webhookAliasProcessesSuccessfully() throws Exception {
+        String payload = "{\"event\":\"payment.captured\"}";
+
+        // Missing signature rejected on alias route
+        mockMvc.perform(post("/api/payments/webhooks/razorpay")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isUnauthorized());
+
+        // Invalid signature rejected on alias route
+        mockMvc.perform(post("/api/payments/webhooks/razorpay")
+                        .header("X-Razorpay-Signature", "invalid_sig")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isUnauthorized());
     }
 }

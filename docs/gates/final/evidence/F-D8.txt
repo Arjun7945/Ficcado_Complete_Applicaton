@@ -1,0 +1,39 @@
+[2026-11-22T18:06:16.755Z] COMMAND: node scripts/final/f-d8.mjs
+[2026-11-22T18:06:16.757Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T18:06:16.758Z] GIT_STATUS_COUNT: 278
+[2026-11-22T18:06:16.758Z] START_TIME: 2026-11-22T18:06:16.599Z
+[2026-11-22T18:06:16.758Z] CHECK_ID: F-D8 - Documentation brand, route, and configuration verification
+[2026-11-22T18:06:16.758Z] ======================================================================
+[2026-11-22T18:06:16.758Z] Evaluating documentation brand, route, and config check per §D8 & F-D8...
+[2026-11-22T18:06:16.758Z] 
+--- 1. Markdown Brand Spelling Audit ---
+[2026-11-22T18:06:16.808Z] Found 84 markdown files in repo.
+[2026-11-22T18:06:16.826Z] [ASSERT] Zero brand spelling errors in markdown files (errors: 0) -> PASS
+[2026-11-22T18:06:16.826Z] 
+--- 2. Internal Markdown Link Resolution Check ---
+[2026-11-22T18:06:16.835Z] [ASSERT] All internal markdown links resolve (broken: 0) -> PASS
+[2026-11-22T18:06:16.835Z] 
+--- 3. Verifying Key API Controller Routes in 05-api-reference.md ---
+[2026-11-22T18:06:16.835Z] [ASSERT] 05-api-reference.md documents core route: /api/v1/products -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 05-api-reference.md documents core route: /api/v1/auth -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 05-api-reference.md documents core route: /api/v1/cart -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 05-api-reference.md documents core route: /api/v1/wishlist -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 05-api-reference.md documents core route: /api/v1/payments -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 05-api-reference.md documents core route: /internal/v1/sales/create-paid-sale -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 05-api-reference.md documents core route: /api/v1/admin/items -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 05-api-reference.md documents core route: /api/v1/admin/inventory -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 05-api-reference.md documents core route: /api/v1/admin/sales -> PASS
+[2026-11-22T18:06:16.835Z] 
+--- 4. Verifying Environment Variables in 09-configuration.md ---
+[2026-11-22T18:06:16.835Z] [ASSERT] 09-configuration.md documents variable: SPRING_DATASOURCE_URL -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 09-configuration.md documents variable: SPRING_DATASOURCE_USERNAME -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 09-configuration.md documents variable: SPRING_DATASOURCE_PASSWORD -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 09-configuration.md documents variable: SPRING_DATA_REDIS_HOST -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 09-configuration.md documents variable: SPRING_RABBITMQ_HOST -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 09-configuration.md documents variable: FICCADO_GATEWAY_SECRET -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 09-configuration.md documents variable: RAZORPAY_KEY_ID -> PASS
+[2026-11-22T18:06:16.835Z] [ASSERT] 09-configuration.md documents variable: RAZORPAY_KEY_SECRET -> PASS
+[2026-11-22T18:06:16.835Z] ======================================================================
+[2026-11-22T18:06:16.835Z] END_TIME: 2026-11-22T18:06:16.835Z
+[2026-11-22T18:06:16.835Z] DURATION_MS: 236
+[2026-11-22T18:06:16.835Z] FINAL_VERDICT: PASS

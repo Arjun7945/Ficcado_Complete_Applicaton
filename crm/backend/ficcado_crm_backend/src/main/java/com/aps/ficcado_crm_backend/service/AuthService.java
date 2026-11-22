@@ -97,8 +97,17 @@ public class AuthService {
         }
 
         return adminRepository.findByEmailIdIgnoreCase(trimmed)
-                .filter(admin -> admin.getIsActive()
-                        && passwordEncoder.matches(rawPassword, admin.getPasswordHash()));
+                .filter(admin -> {
+                    if (!Boolean.TRUE.equals(admin.getIsActive())) {
+                        return false;
+                    }
+                    String storedHash = admin.getPasswordHash();
+                    if (storedHash != null && storedHash.startsWith("RESET_REQUIRED:")) {
+                        String realHash = storedHash.substring("RESET_REQUIRED:".length());
+                        return passwordEncoder.matches(rawPassword, realHash);
+                    }
+                    return passwordEncoder.matches(rawPassword, storedHash);
+                });
     }
 
     // ── JWT Generation & Validation ───────────────────────────────────────────

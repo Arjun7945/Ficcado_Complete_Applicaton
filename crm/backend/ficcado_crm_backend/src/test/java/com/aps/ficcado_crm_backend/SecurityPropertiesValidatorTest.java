@@ -21,7 +21,7 @@ class SecurityPropertiesValidatorTest {
 
         SecurityPropertiesValidator validator = new SecurityPropertiesValidator(env);
         ReflectionTestUtils.setField(validator, "jwtSecret", "too-short");
-        ReflectionTestUtils.setField(validator, "dbPassword", "arjun7945");
+        ReflectionTestUtils.setField(validator, "dbPassword", "postgres");
 
         assertThrows(IllegalStateException.class, validator::validate);
     }
@@ -34,7 +34,7 @@ class SecurityPropertiesValidatorTest {
 
         SecurityPropertiesValidator validator = new SecurityPropertiesValidator(env);
         ReflectionTestUtils.setField(validator, "jwtSecret", "aVeryLongSecureKeyThatIsGreaterThan32BytesInLength12345!");
-        ReflectionTestUtils.setField(validator, "dbPassword", "arjun7945");
+        ReflectionTestUtils.setField(validator, "dbPassword", "postgres");
 
         assertDoesNotThrow(validator::validate);
     }
@@ -47,8 +47,38 @@ class SecurityPropertiesValidatorTest {
 
         SecurityPropertiesValidator validator = new SecurityPropertiesValidator(env);
         ReflectionTestUtils.setField(validator, "jwtSecret", "aVeryLongSecureKeyThatIsGreaterThan32BytesInLength12345!");
-        ReflectionTestUtils.setField(validator, "dbPassword", "arjun7945");
+        ReflectionTestUtils.setField(validator, "dbPassword", "postgres");
 
         assertThrows(IllegalStateException.class, validator::validate);
+    }
+
+    @Test
+    @DisplayName("Missing redis password in non-dev profile throws IllegalStateException")
+    void missingRedisPasswordInProd_throwsIllegalStateException() {
+        Environment env = mock(Environment.class);
+        when(env.getActiveProfiles()).thenReturn(new String[]{"prod"});
+
+        SecurityPropertiesValidator validator = new SecurityPropertiesValidator(env);
+        ReflectionTestUtils.setField(validator, "jwtSecret", "aVeryLongSecureKeyThatIsGreaterThan32BytesInLength12345!");
+        ReflectionTestUtils.setField(validator, "dbPassword", "secureProdDbPass2026!");
+        ReflectionTestUtils.setField(validator, "redisPassword", "");
+
+        assertThrows(IllegalStateException.class, validator::validate);
+    }
+
+    @Test
+    @DisplayName("Fully configured non-dev profile passes validation")
+    void fullyConfiguredProd_passes() {
+        Environment env = mock(Environment.class);
+        when(env.getActiveProfiles()).thenReturn(new String[]{"prod"});
+
+        SecurityPropertiesValidator validator = new SecurityPropertiesValidator(env);
+        ReflectionTestUtils.setField(validator, "jwtSecret", "aVeryLongSecureKeyThatIsGreaterThan32BytesInLength12345!");
+        ReflectionTestUtils.setField(validator, "dbPassword", "secureProdDbPass2026!");
+        ReflectionTestUtils.setField(validator, "redisPassword", "secureProdRedisPass2026!");
+        ReflectionTestUtils.setField(validator, "gatewaySecret", "secureProdGatewaySecret2026!");
+        ReflectionTestUtils.setField(validator, "internalSecret", "secureProdInternalSecret2026!");
+
+        assertDoesNotThrow(validator::validate);
     }
 }

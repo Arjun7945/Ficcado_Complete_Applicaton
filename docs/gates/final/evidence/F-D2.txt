@@ -1,0 +1,460 @@
+[2026-11-22T17:58:53.981Z] COMMAND: node scripts/final/f-d2.mjs
+[2026-11-22T17:58:53.983Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:58:53.983Z] GIT_STATUS_COUNT: 278
+[2026-11-22T17:58:53.983Z] START_TIME: 2026-11-22T17:58:53.847Z
+[2026-11-22T17:58:53.983Z] CHECK_ID: F-D2 - Frontend typecheck, lint, test, and production builds
+[2026-11-22T17:58:53.983Z] ======================================================================
+[2026-11-22T17:58:53.983Z] Evaluating frontend verification suites per §D2 & F-D2...
+[2026-11-22T17:58:53.983Z] 
+======================================================
+[2026-11-22T17:58:53.983Z] Verifying Website Frontend (website/frontend)...
+[2026-11-22T17:58:53.983Z] ======================================================
+[2026-11-22T17:58:53.983Z] [ASSERT] Directory exists: website/frontend -> PASS
+[2026-11-22T17:58:53.983Z] 
+--- 1. Typecheck: npm run typecheck ---
+[2026-11-22T17:58:56.096Z] > ficcado-website-frontend@0.1.0 pretypecheck
+> npm run generate
+
+
+> ficcado-website-frontend@0.1.0 generate
+> node scripts/clean-cache.mjs && node scripts/build-item-image-manifest.mjs
+
+====================================================
+🧹 Ficcado Cache Invalidator & Cleaner
+====================================================
+✓ Purged cache directory: .next\cache
+✓ Updated build marker: 2026-11-22T17:58:54.717Z
+✓ Cache cleanup complete (1 cache stores cleared)
+====================================================
+====================================================
+🖼️  Ficcado Item Image Manifest Generator
+====================================================
+✓ Processed 8 item folders with 47 total images.
+  - chosen: [red-image-1.jpg, red-image-2.jpg, red-image-3.jpg, red-image-4.jpg, red-image-5.jpeg]
+  - echoes-of-the-empire: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg, maroon-image-1.jpeg, maroon-image-2.jpeg, maroon-image-3.jpeg, white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg]
+  - frame-the-bloom: [white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg, white-image-4.jpeg, beige-image-1.jpeg, beige-image-2.jpeg, beige-image-3.jpeg, air-blue-image-1.jpeg, air-blue-image-2.jpeg]
+  - grounded: [black-image-1.jpg, black-image-2.jpg, black-image-3.jpg, black-image-4.jpg, black-image-5.jpeg]
+  - remember: [blue-image-1.jpg, blue-image-2.jpg, blue-image-3.jpg, blue-image-4.jpg, blue-image-5.jpeg]
+  - reminder: [green-image-1.jpg, green-image-2.jpg, green-image-3.jpg, green-image-4.jpg, green-image-5.jpeg]
+  - silent-sentinel: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg, white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg]
+  - the-watchers: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg]
+✓ Manifest written to: src/generated/item-images.json
+====================================================
+
+> ficcado-website-frontend@0.1.0 typecheck
+> tsc --noEmit
+[2026-11-22T17:58:56.096Z] [ASSERT] Website Frontend typecheck passed with 0 errors -> PASS
+[2026-11-22T17:58:56.096Z] 
+--- 2. Lint: npm run lint ---
+[2026-11-22T17:59:02.638Z] > ficcado-website-frontend@0.1.0 prelint
+> npm run generate
+
+
+> ficcado-website-frontend@0.1.0 generate
+> node scripts/clean-cache.mjs && node scripts/build-item-image-manifest.mjs
+
+====================================================
+🧹 Ficcado Cache Invalidator & Cleaner
+====================================================
+✓ Updated build marker: 2026-11-22T17:58:56.703Z
+✓ Cache cleanup complete (0 cache stores cleared)
+====================================================
+====================================================
+🖼️  Ficcado Item Image Manifest Generator
+====================================================
+✓ Processed 8 item folders with 47 total images.
+  - chosen: [red-image-1.jpg, red-image-2.jpg, red-image-3.jpg, red-image-4.jpg, red-image-5.jpeg]
+  - echoes-of-the-empire: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg, maroon-image-1.jpeg, maroon-image-2.jpeg, maroon-image-3.jpeg, white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg]
+  - frame-the-bloom: [white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg, white-image-4.jpeg, beige-image-1.jpeg, beige-image-2.jpeg, beige-image-3.jpeg, air-blue-image-1.jpeg, air-blue-image-2.jpeg]
+  - grounded: [black-image-1.jpg, black-image-2.jpg, black-image-3.jpg, black-image-4.jpg, black-image-5.jpeg]
+  - remember: [blue-image-1.jpg, blue-image-2.jpg, blue-image-3.jpg, blue-image-4.jpg, blue-image-5.jpeg]
+  - reminder: [green-image-1.jpg, green-image-2.jpg, green-image-3.jpg, green-image-4.jpg, green-image-5.jpeg]
+  - silent-sentinel: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg, white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg]
+  - the-watchers: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg]
+✓ Manifest written to: src/generated/item-images.json
+====================================================
+
+> ficcado-website-frontend@0.1.0 lint
+> eslint
+[2026-11-22T17:59:02.638Z] [ASSERT] Website Frontend lint passed -> PASS
+[2026-11-22T17:59:02.638Z] 
+--- 3. Tests: npm run test ---
+[2026-11-22T17:59:03.781Z] > ficcado-website-frontend@0.1.0 pretest
+> npm run generate
+
+
+> ficcado-website-frontend@0.1.0 generate
+> node scripts/clean-cache.mjs && node scripts/build-item-image-manifest.mjs
+
+====================================================
+🧹 Ficcado Cache Invalidator & Cleaner
+====================================================
+✓ Updated build marker: 2026-11-22T17:59:03.252Z
+✓ Cache cleanup complete (0 cache stores cleared)
+====================================================
+====================================================
+🖼️  Ficcado Item Image Manifest Generator
+====================================================
+✓ Processed 8 item folders with 47 total images.
+  - chosen: [red-image-1.jpg, red-image-2.jpg, red-image-3.jpg, red-image-4.jpg, red-image-5.jpeg]
+  - echoes-of-the-empire: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg, maroon-image-1.jpeg, maroon-image-2.jpeg, maroon-image-3.jpeg, white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg]
+  - frame-the-bloom: [white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg, white-image-4.jpeg, beige-image-1.jpeg, beige-image-2.jpeg, beige-image-3.jpeg, air-blue-image-1.jpeg, air-blue-image-2.jpeg]
+  - grounded: [black-image-1.jpg, black-image-2.jpg, black-image-3.jpg, black-image-4.jpg, black-image-5.jpeg]
+  - remember: [blue-image-1.jpg, blue-image-2.jpg, blue-image-3.jpg, blue-image-4.jpg, blue-image-5.jpeg]
+  - reminder: [green-image-1.jpg, green-image-2.jpg, green-image-3.jpg, green-image-4.jpg, green-image-5.jpeg]
+  - silent-sentinel: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg, white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg]
+  - the-watchers: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg]
+✓ Manifest written to: src/generated/item-images.json
+====================================================
+
+> ficcado-website-frontend@0.1.0 test
+> tsx --test scripts/tests/*.test.mjs
+
+▶ VW-014: Authentication Behavioral Tests
+  ✔ Login form validation rejects empty or invalid email/password (1.0892ms)
+  ✔ Registration form validation enforces all security rules and password matching (0.3629ms)
+  ✔ Successful login transmits credentials: "include" and returns customer profile without JWT in body (0.3048ms)
+  ✔ Failed login throws generic error without leaking account existence (0.655ms)
+✔ VW-014: Authentication Behavioral Tests (3.7728ms)
+▶ VW-014: Cart Behavior & State Transitions
+  ✔ Initial state is empty and unhydrated (1.279ms)
+  ✔ Adding a new item adds a single line to the bag (0.3973ms)
+  ✔ Adding the exact same product, size and color increments quantity rather than duplicating line (0.2295ms)
+  ✔ Adding same product with different size creates a separate line item (0.2091ms)
+  ✔ Modifying item quantity with CHANGE_QTY updates totals (0.2165ms)
+  ✔ Decrementing item quantity to zero automatically drops the line item (0.1758ms)
+  ✔ REMOVE_ITEM deletes specified item at index (0.1768ms)
+  ✔ CLEAR_CART empties all items (0.1872ms)
+  ✔ SYNC_PRICES updates cached item prices to match catalog updates (0.3165ms)
+✔ VW-014: Cart Behavior & State Transitions (4.5429ms)
+▶ VW-014: Checkout Pricing & Validation Behavior
+  ✔ Subtotal is correctly calculated from multi-line cart (1.1249ms)
+  ✔ Applies standard delivery fee when subtotal is below free shipping threshold (0.1704ms)
+  ✔ Express delivery surcharge is honored (0.1092ms)
+  ✔ Valid shipping address passes validation with zero errors (0.3489ms)
+  ✔ Rejects invalid phone number (under 10 digits or invalid prefix) (0.2776ms)
+  ✔ Rejects invalid 5-digit or alphanumeric PIN code (0.1723ms)
+  ✔ Formats Razorpay payment order payload in paise with currency INR (0.1985ms)
+✔ VW-014: Checkout Pricing & Validation Behavior (3.6886ms)
+▶ Health Endpoint Protection per D4
+  ✔ rejects requests without admin token with 401 Unauthorized (23.272ms)
+  ✔ rejects requests with incorrect admin token with 401 (0.5117ms)
+  ✔ authorizes valid Bearer header or token param with 200 OK and status flags only (0.6084ms)
+✔ Health Endpoint Protection per D4 (25.2294ms)
+▶ Reference ID Sequence & Generator
+  ✔ generates initial reference ID if null/empty (0.7182ms)
+  ✔ increments sequentially within the same letter series (0.3118ms)
+  ✔ rolls over to next letter at limit (default 9999) (0.1748ms)
+  ✔ rolls over from Z to AA and beyond (0.1612ms)
+  ✔ validates Reference IDs strictly (0.2315ms)
+  ✔ validates offline fallback reference IDs (FIC-T...) format (0.5217ms)
+  ✔ parses and formats Reference IDs correctly (0.163ms)
+  ✔ formats IST date string correctly (17.9765ms)
+  ✔ validates Support Page input for both Reference ID and team Order ID (0.4753ms)
+✔ Reference ID Sequence & Generator (21.9958ms)
+▶ Courier Partners & Sheet Schemas per R4
+  ✔ Courier Partners schema includes required columns plus delivery_time and status (0.3092ms)
+  ✔ New Sale Request schema includes courier_partner_id and courier_partner_name (0.1363ms)
+✔ Courier Partners & Sheet Schemas per R4 (0.6649ms)
+▶ WhatsApp Message Builder & Security
+  ✔ formats free delivery as "Free" in order message per R4.4 (3.4076ms)
+  ✔ formats paid courier delivery rate correctly per R4.4 (0.4871ms)
+  ✔ includes offline notice if running in offline mode (0.3391ms)
+  ✔ formats hex color codes into human-readable color names in order message (0.3047ms)
+  ✔ getColorName maps known hex values and keywords correctly (0.1294ms)
+  ✔ builds correct WhatsApp url (0.1232ms)
+✔ WhatsApp Message Builder & Security (5.0321ms)
+▶ Mobile & Pincode Resilient Normalization
+  ✔ normalizes mobile numbers with +91, 91, 0, or spaces (0.1933ms)
+  ✔ normalizes 6-digit PIN codes with spaces or non-digits (0.1154ms)
+✔ Mobile & Pincode Resilient Normalization (0.3815ms)
+▶ Phase P3-4 (ISS-02): Product Modal Image Source & Data URL Support
+  ▶ isRenderableImageSrc Validator Unit Tests
+    ✔ Accepts valid relative paths (0.6223ms)
+    ✔ Accepts valid remote HTTP & HTTPS URLs (0.1432ms)
+    ✔ Accepts valid raster base64 data URLs (0.2926ms)
+    ✔ Rejects SVG data URLs to prevent cross-site scripting vulnerabilities (0.1532ms)
+    ✔ Rejects invalid, empty, or dangerous schemes (0.1109ms)
+  ✔ isRenderableImageSrc Validator Unit Tests (2.0786ms)
+✔ Phase P3-4 (ISS-02): Product Modal Image Source & Data URL Support (2.3839ms)
+▶ Rate Limiter Behavior & Limits per D2
+  ✔ permits requests within configured window and limit (0.7499ms)
+  ✔ rejects requests exceeding limit with success=false (0.2359ms)
+  ✔ isolates different scopes and identifiers (0.1546ms)
+✔ Rate Limiter Behavior & Limits per D2 (1.975ms)
+▶ VW-028: HttpOnly Cookie-Only Authentication & Page Storage Token Purge
+  ✔ 1. sessionToken.ts permanently disables client-side customer tokens (1.0144ms)
+  ✔ 2. API client (client.ts) does not attach Authorization: Bearer customer tokens (0.353ms)
+  ✔ 3. Checkout and Wishlist pages do not attach customer Authorization headers (0.5187ms)
+  ✔ 4. CustomerAuthContext does not handle or store tokens in client memory or storage (0.3749ms)
+  ✔ 5. Runtime simulation: storage contains zero customer token strings after login simulation (0.3824ms)
+  ✔ 6. Backend CustomerAuthController eliminates token field from response payload (0.6394ms)
+✔ VW-028: HttpOnly Cookie-Only Authentication & Page Storage Token Purge (4.6211ms)
+ℹ tests 56
+ℹ suites 12
+ℹ pass 56
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 265.7553
+[2026-11-22T17:59:03.781Z] [ASSERT] Website Frontend tests passed -> PASS
+[2026-11-22T17:59:03.781Z] 
+--- 4. Production Build: npm run build ---
+[2026-11-22T17:59:14.643Z] > ficcado-website-frontend@0.1.0 prebuild
+> node scripts/clean-cache.mjs && node scripts/build-item-image-manifest.mjs
+
+====================================================
+🧹 Ficcado Cache Invalidator & Cleaner
+====================================================
+✓ Updated build marker: 2026-11-22T17:59:04.113Z
+✓ Cache cleanup complete (0 cache stores cleared)
+====================================================
+====================================================
+🖼️  Ficcado Item Image Manifest Generator
+====================================================
+✓ Processed 8 item folders with 47 total images.
+  - chosen: [red-image-1.jpg, red-image-2.jpg, red-image-3.jpg, red-image-4.jpg, red-image-5.jpeg]
+  - echoes-of-the-empire: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg, maroon-image-1.jpeg, maroon-image-2.jpeg, maroon-image-3.jpeg, white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg]
+  - frame-the-bloom: [white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg, white-image-4.jpeg, beige-image-1.jpeg, beige-image-2.jpeg, beige-image-3.jpeg, air-blue-image-1.jpeg, air-blue-image-2.jpeg]
+  - grounded: [black-image-1.jpg, black-image-2.jpg, black-image-3.jpg, black-image-4.jpg, black-image-5.jpeg]
+  - remember: [blue-image-1.jpg, blue-image-2.jpg, blue-image-3.jpg, blue-image-4.jpg, blue-image-5.jpeg]
+  - reminder: [green-image-1.jpg, green-image-2.jpg, green-image-3.jpg, green-image-4.jpg, green-image-5.jpeg]
+  - silent-sentinel: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg, white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg]
+  - the-watchers: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg]
+✓ Manifest written to: src/generated/item-images.json
+====================================================
+
+> ficcado-website-frontend@0.1.0 build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env.local, .env.production
+✓ Running next.config.ts took 31ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.3s
+  Running TypeScript ...
+  Finished TypeScript in 4.2s ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/37) ...
+  Generating static pages using 11 workers (9/37) 
+  Generating static pages using 11 workers (18/37) 
+  Generating static pages using 11 workers (27/37) 
+✓ Generating static pages using 11 workers (37/37) in 667ms
+  Finalizing page optimization ...
+
+Route (app)                      Revalidate  Expire
+┌ ○ /                                    1m      1y
+├ ○ /_not-found
+├ ○ /about
+├ ○ /account
+├ ƒ /api/delivery-options
+├ ƒ /api/download
+├ ƒ /api/drop-notification
+├ ƒ /api/health
+├ ƒ /api/inquiry
+├ ƒ /api/orders
+├ ƒ /api/products
+├ ○ /apple-icon.png
+├ ○ /blob
+├ ○ /blog
+├ ○ /categories
+├   /categories/[slug]
+│ ├ ● /categories/t-shirts               1m      1y
+│ ├ ● /categories/combos                 1m      1y
+│ ├ ● /categories/shirts                 1m      1y
+│ └ ● [+3 more paths]
+├ ○ /checkout
+├ ○ /checkout/confirmation
+├ ○ /checkout/whatsapp-continue
+├ ○ /cookies
+├ ○ /custom-tshirt
+├ ○ /faq
+├ ƒ /humans.txt
+├ ○ /icon.png
+├ ○ /journal
+├ ƒ /llms-full.txt
+├ ƒ /llms.txt
+├ ○ /onboarding
+├ ○ /privacy
+├ ○ /replacements-damages
+├ ○ /returns-refunds
+├ ○ /robots.txt
+├ ○ /search                              1m      1y
+├ ○ /settings
+├ ○ /shipping-delivery
+├ ○ /sitemap.xml
+├ ○ /support
+├ ○ /terms
+└ ○ /wishlist
+
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+[2026-11-22T17:59:14.643Z] [ASSERT] Website Frontend produced .next build directory -> PASS
+[2026-11-22T17:59:14.643Z] [ASSERT] Website Frontend production build succeeded -> PASS
+[2026-11-22T17:59:14.643Z] 
+======================================================
+[2026-11-22T17:59:14.643Z] Verifying CRM Frontend (crm/ficcado_crm_app)...
+[2026-11-22T17:59:14.644Z] ======================================================
+[2026-11-22T17:59:14.644Z] [ASSERT] Directory exists: crm/ficcado_crm_app -> PASS
+[2026-11-22T17:59:14.644Z] 
+--- 1. Typecheck: npx tsc --noEmit ---
+[2026-11-22T17:59:21.035Z] Typecheck passed with zero errors
+[2026-11-22T17:59:21.035Z] [ASSERT] CRM Frontend typecheck passed with 0 errors -> PASS
+[2026-11-22T17:59:21.035Z] 
+--- 2. Lint: npm run lint:ratchet ---
+[2026-11-22T17:59:29.491Z] > ficcado_crm_app@0.1.0 lint:ratchet
+> node scripts/lint-ratchet.mjs
+
+====================================================
+🔍 CRM ESLint Ratchet Evaluation (AUD-10)
+Allowed Baseline Errors:   259
+Allowed Baseline Warnings: 32
+====================================================
+Measured Errors:   259
+Measured Warnings: 31
+----------------------------------------------------
+✓ PASS: Current errors (259) are within permitted baseline (259).
+====================================================
+[2026-11-22T17:59:29.491Z] [ASSERT] CRM Frontend lint passed -> PASS
+[2026-11-22T17:59:29.491Z] 
+--- 3. Tests: npm run test ---
+[2026-11-22T17:59:32.426Z] > ficcado_crm_app@0.1.0 test
+> vitest run
+
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mE:/A FICCADO Full App/Ficcado_Complete_Applicaton/crm/ficcado_crm_app[39m
+
+ [32m✓[39m test/AppSidebar.test.tsx [2m([22m[2m1 test[22m[2m)[22m[90m 195[2mms[22m[39m
+ [32m✓[39m test/ItemForm.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 428[2mms[22m[39m
+ [32m✓[39m test/CustomersPage.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 670[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+[2m   Start at [22m 23:29:30
+[2m   Duration [22m 2.20s[2m (transform 364ms, setup 0ms, collect 948ms, tests 1.29s, environment 2.22s, prepare 424ms)[22m
+[2026-11-22T17:59:32.426Z] [ASSERT] CRM Frontend tests passed -> PASS
+[2026-11-22T17:59:32.426Z] 
+--- 4. Production Build: npm run build ---
+[2026-11-22T17:59:48.893Z] > ficcado_crm_app@0.1.0 build
+> next build --webpack
+
+▲ Next.js 16.4.6 (webpack)
+✓ Running next.config.ts took 26ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 2.9s
+  Running TypeScript ...
+  Finished TypeScript in 1577ms ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/28) ...
+  Generating static pages using 11 workers (7/28) 
+  Generating static pages using 11 workers (14/28) 
+  Generating static pages using 11 workers (21/28) 
+✓ Generating static pages using 11 workers (28/28) in 938ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api/activity
+├ ƒ /api/admins
+├ ƒ /api/admins/[id]
+├ ƒ /api/announcements
+├ ƒ /api/announcements/send
+├ ƒ /api/auth/change-password
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/me
+├ ƒ /api/customer-info
+├ ƒ /api/customers
+├ ƒ /api/customers/[id]
+├ ƒ /api/damaged-products
+├ ƒ /api/damaged-products/[id]
+├ ƒ /api/dashboard/stats
+├ ƒ /api/email/send-report
+├ ƒ /api/email/test
+├ ƒ /api/expenses
+├ ƒ /api/expenses/[id]
+├ ƒ /api/inventory
+├ ƒ /api/inventory-history
+├ ƒ /api/inventory/[id]
+├ ƒ /api/invoice/[invoiceNumber]
+├ ƒ /api/items
+├ ƒ /api/items/[id]
+├ ƒ /api/items/[id]/images
+├ ƒ /api/items/[id]/images/[imageId]
+├ ƒ /api/notes
+├ ƒ /api/notes/[id]
+├ ƒ /api/notes/[id]/notify-email
+├ ƒ /api/presence
+├ ƒ /api/public/reviews/submit
+├ ƒ /api/public/reviews/validate/[token]
+├ ƒ /api/reconciliation
+├ ƒ /api/replacement
+├ ƒ /api/replacement/[id]
+├ ƒ /api/reports/[module]
+├ ƒ /api/reports/payment-transactions
+├ ƒ /api/reports/profitability
+├ ƒ /api/return-refund
+├ ƒ /api/return-refund/[id]
+├ ƒ /api/sales
+├ ƒ /api/sales-log
+├ ƒ /api/sales/[id]
+├ ƒ /api/sales/[id]/add-items
+├ ƒ /api/sales/[id]/complete
+├ ƒ /api/sales/[id]/request-refund
+├ ƒ /api/sales/[id]/request-replacement
+├ ƒ /api/sales/[id]/send-confirmation
+├ ƒ /api/vendors
+├ ƒ /api/vendors/[id]
+├ ƒ /api/vendors/[id]/payments
+├ ƒ /api/warehouse
+├ ƒ /api/warehouse/handler
+├ ○ /dashboard
+├ ○ /dashboard/activity
+├ ○ /dashboard/admin
+├ ○ /dashboard/announcements
+├ ○ /dashboard/customers
+├ ○ /dashboard/damaged-products
+├ ○ /dashboard/expenses
+├ ○ /dashboard/inventory
+├ ○ /dashboard/inventory-history
+├ ○ /dashboard/items
+├ ○ /dashboard/notes
+├ ○ /dashboard/profile
+├ ○ /dashboard/reconciliation
+├ ○ /dashboard/replacement
+├ ƒ /dashboard/replacement/[id]
+├ ○ /dashboard/reports/profitability
+├ ○ /dashboard/return-refund
+├ ƒ /dashboard/return-refund/[id]
+├ ○ /dashboard/sales
+├ ○ /dashboard/sales-log
+├ ƒ /dashboard/sales/[id]
+├ ƒ /dashboard/sales/[id]/courier-slip
+├ ƒ /dashboard/sales/[id]/invoice
+├ ○ /dashboard/sales/new
+├ ○ /dashboard/vendors
+├ ○ /dashboard/warehouse
+├ ○ /icon.jpg
+├ ○ /icon.png
+├ ○ /login
+└ ƒ /review/[token]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+[2026-11-22T17:59:48.893Z] [ASSERT] CRM Frontend produced .next build directory -> PASS
+[2026-11-22T17:59:48.893Z] [ASSERT] CRM Frontend production build succeeded -> PASS
+[2026-11-22T17:59:48.893Z] [ASSERT] All frontend typecheck, lint, test, and build suites passed -> PASS
+[2026-11-22T17:59:48.893Z] ======================================================================
+[2026-11-22T17:59:48.893Z] END_TIME: 2026-11-22T17:59:48.893Z
+[2026-11-22T17:59:48.893Z] DURATION_MS: 55046
+[2026-11-22T17:59:48.893Z] FINAL_VERDICT: PASS

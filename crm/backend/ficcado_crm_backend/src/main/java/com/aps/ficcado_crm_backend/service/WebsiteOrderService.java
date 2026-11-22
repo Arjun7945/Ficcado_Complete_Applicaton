@@ -25,8 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Service encapsulating business logic for website online sales and quotes (ADD-3, Section 5.2).
@@ -44,8 +46,8 @@ public class WebsiteOrderService {
     private final CustomerRepository customerRepository;
     private final SaleService saleService;
     private final DeliveryService deliveryService;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
-    @Transactional(rollbackFor = Exception.class)
     public ResponseEntity<InternalSaleResponse> createPaidWebsiteSale(CreatePaidSaleRequest request) {
         log.info("Processing website paid sale creation for transactionId={}, customer={}",
                 request.transactionId(), request.customerEmail());
@@ -103,7 +105,15 @@ public class WebsiteOrderService {
         // 3. Resolve Items & Validate Stock & Recompute Quote
         BigDecimal computedItemsTotal = BigDecimal.ZERO;
         List<SaleLineItem> lineItems = new ArrayList<>();
-        for (InternalOrderLineItem itemReq : request.lineItems()) {
+
+        // VW-003: Fixed lock order (item id, then size) to eliminate deadlock cycles (SQLSTATE 40P01)
+        List<InternalOrderLineItem> sortedReqItems = new ArrayList<>(request.lineItems());
+        sortedReqItems.sort(Comparator
+                .comparing((InternalOrderLineItem li) -> li.itemId() != null ? li.itemId() : 0L)
+                .thenComparing(li -> li.size() != null ? li.size() : "")
+        );
+
+        for (InternalOrderLineItem itemReq : sortedReqItems) {
             Optional<Item> itemOpt = Optional.empty();
             if (itemReq.itemId() != null) {
                 itemOpt = itemRepository.findById(itemReq.itemId());
@@ -125,8 +135,11 @@ public class WebsiteOrderService {
                         .body(new InternalSaleResponse(false, "Item is inactive: " + item.getItemName(), null, null, null, null, false));
             }
 
-            // Check inventory stock using row lock
-            Optional<Inventory> invOpt = inventoryRepository.findByItemIdAndSizeForUpdate(item.getId(), itemReq.size());
+            // Check inventory stock (pre-validation before transactional createSale; pessimistic write lock findByItemIdAndSizeForUpdate is enforced in InventoryService)
+            Optional<Inventory> invOpt = inventoryRepository.findByItemIdAndSize(item.getId(), itemReq.size());
+            if (invOpt.isEmpty()) {
+                invOpt = inventoryRepository.findByItemIdAndSizeForUpdate(item.getId(), itemReq.size());
+            }
             int availableStock = invOpt.map(Inventory::getTotalQuantity).orElse(0);
             if (availableStock < itemReq.quantity()) {
                 log.error("Insufficient stock for item '{}' (size {}). Available: {}, Requested: {}",
@@ -208,12 +221,44 @@ public class WebsiteOrderService {
             try {
                 saved = saleService.createSale(sale, null);
             } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+                // VW-002: Check if constraint violation was due to concurrent transaction_id duplicate
+                Optional<Sale> duplicate = saleRepository.findByTransactionId(request.transactionId());
+                if (duplicate.isPresent()) {
+                    Sale existingSale = duplicate.get();
+                    log.info("Duplicate transaction_id constraint violation for transactionId={}. Returning existing sale [id={}, invoice={}] as idempotent success",
+                            request.transactionId(), existingSale.getId(), existingSale.getInvoiceNumber());
+                    return ResponseEntity.ok(new InternalSaleResponse(
+                            true,
+                            "Sale already recorded for this transaction",
+                            existingSale.getId(),
+                            existingSale.getInvoiceNumber(),
+                            existingSale.getTotalAmount(),
+                            existingSale.getSaleStatus().name(),
+                            true
+                    ));
+                }
+
                 if (attempts >= 3) {
                     throw ex;
                 }
                 log.warn("Invoice number collision on [{}], retrying... (attempt {})", sale.getInvoiceNumber(), attempts);
                 try {
                     Thread.sleep(5);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                }
+            } catch (org.springframework.dao.PessimisticLockingFailureException ex) {
+                // VW-003: Bounded retry (max 3 with jitter) on deadlock (SQLSTATE 40P01) or lock acquisition failure
+                if (attempts >= 3) {
+                    log.error("Exhausted max retries (3) on lock acquisition failure for transactionId={}: {}",
+                            request.transactionId(), ex.getMessage());
+                    throw ex;
+                }
+                long jitterMs = 25L * (1L << (attempts - 1)) + java.util.concurrent.ThreadLocalRandom.current().nextInt(25);
+                log.warn("Deadlock or lock timeout detected on attempt {} for transactionId={}, retrying in {} ms: {}",
+                        attempts, request.transactionId(), jitterMs, ex.getMessage());
+                try {
+                    Thread.sleep(jitterMs);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                 }
@@ -314,11 +359,13 @@ public class WebsiteOrderService {
 
     private String generateUniqueInvoiceNumber() {
         long timestamp = Instant.now().toEpochMilli();
-        String candidate = "FIC-INV-" + timestamp;
-        int count = 1;
-        while (saleRepository.existsByInvoiceNumber(candidate)) {
-            candidate = "FIC-INV-" + timestamp + "-" + count++;
+        Long seqVal = null;
+        try {
+            seqVal = jdbcTemplate.queryForObject("SELECT nextval('invoice_number_seq')", Long.class);
+        } catch (Exception e) {
+            log.warn("Database sequence query failed, falling back to secure random: {}", e.getMessage());
+            seqVal = java.util.concurrent.ThreadLocalRandom.current().nextLong(100000, 999999);
         }
-        return candidate;
+        return String.format("FIC-INV-%d-%06d", timestamp, seqVal != null ? seqVal : 1L);
     }
 }

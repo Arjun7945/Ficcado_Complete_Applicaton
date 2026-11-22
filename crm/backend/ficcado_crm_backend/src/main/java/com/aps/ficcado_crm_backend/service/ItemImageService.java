@@ -43,6 +43,8 @@ public class ItemImageService {
     private final ItemRepository itemRepository;
     private final MediaStorageService mediaStorageService;
     private final ActivityLogService activityLogService;
+    private final com.aps.ficcado_crm_backend.storage.ImageStorageService imageStorageService;
+    private final PublicProductService publicProductService;
 
     // ── Upload ────────────────────────────────────────────────────────────────
 
@@ -58,27 +60,60 @@ public class ItemImageService {
                 "Item already has " + currentCount + " images. Maximum is " + MAX_IMAGES_PER_ITEM + ".");
         }
 
-        // Upload to R2 — context path: items/{itemId}
-        String context = "items/" + itemId;
-        MediaStorageService.UploadResult result = mediaStorageService.uploadImage(file, context);
-
         int nextOrder = itemImageRepository.findMaxDisplayOrderByItemId(itemId) + 1;
 
-        ItemImage image = ItemImage.builder()
-                .item(item)
-                .imageUrl(result.imageUrl())
-                .thumbnailUrl(result.thumbnailUrl())
-                .caption(caption)
-                .displayOrder(nextOrder)
-                .uploadedBy(uploadedBy)
-                .build();
+        String fullUrl;
+        String thumbUrl;
 
-        ItemImage saved = itemImageRepository.save(image);
+        if (mediaStorageService.isR2Configured()) {
+            String context = "items/" + itemId;
+            MediaStorageService.UploadResult result = mediaStorageService.uploadImage(file, context);
+            fullUrl = result.imageUrl();
+            thumbUrl = result.thumbnailUrl();
 
-        activityLogService.log(uploadedBy, "CREATE", "ITEMS", "item_images",
-                itemId.toString(), "Image uploaded for item: " + item.getItemName());
+            ItemImage image = ItemImage.builder()
+                    .item(item)
+                    .imageUrl(fullUrl)
+                    .thumbnailUrl(thumbUrl)
+                    .caption(caption)
+                    .displayOrder(nextOrder)
+                    .uploadedBy(uploadedBy)
+                    .build();
 
-        return saved;
+            ItemImage saved = itemImageRepository.save(image);
+            publicProductService.evictProductCache(itemId);
+            activityLogService.log(uploadedBy, "CREATE", "ITEMS", "item_images",
+                    itemId.toString(), "Image uploaded for item: " + item.getItemName());
+            return saved;
+        } else {
+            // Decision Q4: Database binary storage
+            MediaStorageService.ProcessedImage processed = mediaStorageService.processImage(file);
+
+            ItemImage image = ItemImage.builder()
+                    .item(item)
+                    .imageUrl("pending")
+                    .thumbnailUrl("pending")
+                    .caption(caption)
+                    .displayOrder(nextOrder)
+                    .uploadedBy(uploadedBy)
+                    .build();
+
+            ItemImage saved = itemImageRepository.save(image);
+
+            fullUrl = "/api/public/items/" + itemId + "/images/" + saved.getId() + "/full";
+            thumbUrl = "/api/public/items/" + itemId + "/images/" + saved.getId() + "/thumb";
+            saved.setImageUrl(fullUrl);
+            saved.setThumbnailUrl(thumbUrl);
+
+            imageStorageService.storeImageBlobs(saved.getId(), processed.fullBytes(), processed.fullMime(),
+                    processed.thumbBytes(), processed.thumbMime());
+
+            saved = itemImageRepository.save(saved);
+            publicProductService.evictProductCache(itemId);
+            activityLogService.log(uploadedBy, "CREATE", "ITEMS", "item_images",
+                    itemId.toString(), "Image uploaded for item: " + item.getItemName());
+            return saved;
+        }
     }
 
     // ── Reorder ───────────────────────────────────────────────────────────────
@@ -115,7 +150,9 @@ public class ItemImageService {
                     }
                 });
 
-        return itemImageRepository.saveAll(images);
+        List<ItemImage> savedList = itemImageRepository.saveAll(images);
+        publicProductService.evictProductCache(itemId);
+        return savedList;
     }
 
     // ── Delete ────────────────────────────────────────────────────────────────
@@ -127,12 +164,16 @@ public class ItemImageService {
 
         Long itemId = image.getItem().getId();
 
-        // Delete from R2 first, then remove the DB row
+        // Delete blobs from DB if any
+        imageStorageService.deleteImageBlobs(imageId);
+
+        // Delete from R2 if configured
         mediaStorageService.deleteImage(image.getImageUrl(), image.getThumbnailUrl());
         itemImageRepository.delete(image);
 
         // Re-number remaining images to close gaps
         resequenceAfterDelete(itemId);
+        publicProductService.evictProductCache(itemId);
 
         activityLogService.log(admin, "DELETE", "ITEMS", "item_images",
                 itemId.toString(), "Image deleted for item ID: " + itemId);

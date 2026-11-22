@@ -1,0 +1,20 @@
+[2026-11-22T18:06:09.286Z] COMMAND: node scripts/final/f-d7.mjs
+[2026-11-22T18:06:09.289Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T18:06:09.289Z] GIT_STATUS_COUNT: 278
+[2026-11-22T18:06:09.289Z] START_TIME: 2026-11-22T18:06:09.127Z
+[2026-11-22T18:06:09.289Z] CHECK_ID: F-D7 - Secret scan on clean git-tracked tree
+[2026-11-22T18:06:09.289Z] ======================================================================
+[2026-11-22T18:06:09.289Z] Evaluating clean tree secret scan per §D7 & F-D7...
+[2026-11-22T18:06:09.289Z] 
+--- 1. Getting Git-Tracked Files ---
+[2026-11-22T18:06:09.352Z] Found 873 git-tracked files.
+[2026-11-22T18:06:09.352Z] 
+--- 2. Asserting No Live .env Files Tracked in Git ---
+[2026-11-22T18:06:09.352Z] [ASSERT] Zero live .env files tracked in git (found: 0) -> PASS
+[2026-11-22T18:06:09.352Z] 
+--- 3. Scanning Git-Tracked File Contents for Secrets ---
+[2026-11-22T18:06:09.533Z] [ASSERT] Clean tree contains zero real secrets (violations: 0) -> PASS
+[2026-11-22T18:06:09.534Z] ======================================================================
+[2026-11-22T18:06:09.534Z] END_TIME: 2026-11-22T18:06:09.534Z
+[2026-11-22T18:06:09.534Z] DURATION_MS: 407
+[2026-11-22T18:06:09.534Z] FINAL_VERDICT: PASS

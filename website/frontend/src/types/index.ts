@@ -61,8 +61,6 @@ export interface Product {
   slug: string;
   type?: string;
   price: number;
-  rating: number;
-  reviews: number;
   category: ClothingCategory;
   /** Primary display image */
   img: string;
@@ -118,7 +116,7 @@ export interface FilterState {
   sizes: SizeOption[];
   colors: string[];
   inStockOnly: boolean;
-  sortBy: 'featured' | 'price-asc' | 'price-desc' | 'rating';
+  sortBy: 'featured' | 'price-asc' | 'price-desc';
 }
 
 // ---------------------------------------------------------------------------

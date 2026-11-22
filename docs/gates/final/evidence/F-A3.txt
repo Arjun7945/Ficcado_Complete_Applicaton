@@ -1,0 +1,74 @@
+[2026-11-22T17:24:33.551Z] COMMAND: node scripts/final/f-a3.mjs
+[2026-11-22T17:24:33.553Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:24:33.553Z] GIT_STATUS_COUNT: 230
+[2026-11-22T17:24:33.553Z] START_TIME: 2026-11-22T17:24:33.393Z
+[2026-11-22T17:24:33.553Z] CHECK_ID: F-A3 - Dead-code & Unused Dependencies Scan
+[2026-11-22T17:24:33.553Z] ======================================================================
+[2026-11-22T17:24:33.553Z] Starting dead-code and unused dependency scan across frontends and backends...
+[2026-11-22T17:24:33.553Z] 
+--- 1. Checking website/frontend (ESLint & imports) ---
+[2026-11-22T17:24:40.915Z] website/frontend lint output:
+> ficcado-website-frontend@0.1.0 prelint
+> npm run generate
+
+
+> ficcado-website-frontend@0.1.0 generate
+> node scripts/clean-cache.mjs && node scripts/build-item-image-manifest.mjs
+
+====================================================
+🧹 Ficcado Cache Invalidator & Cleaner
+====================================================
+✓ Updated build marker: 2026-11-22T17:24:34.287Z
+✓ Cache cleanup complete (0 cache stores cleared)
+====================================================
+====================================================
+🖼️  Ficcado Item Image Manifest Generator
+====================================================
+✓ Processed 8 item folders with 47 total images.
+  - chosen: [red-image-1.jpg, red-image-2.jpg, red-image-3.jpg, red-image-4.jpg, red-image-5.jpeg]
+  - echoes-of-the-empire: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg, maroon-image-1.jpeg, maroon-image-2.jpeg, maroon-image-3.jpeg, white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg]
+  - frame-the-bloom: [white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg, white-image-4.jpeg, beige-image-1.jpeg, beige-image-2.jpeg, beige-image-3.jpeg, air-blue-image-1.jpeg, air-blue-image-2.jpeg]
+  - grounded: [black-image-1.jpg, black-image-2.jpg, black-image-3.jpg, black-image-4.jpg, black-image-5.jpeg]
+  - remember: [blue-image-1.jpg, blue-image-2.jpg, blue-image-3.jpg, blue-image-4.jpg, blue-image-5.jpeg]
+  - reminder: [green-image-1.jpg, green-image-2.jpg, green-image-3.jpg, green-image-4.jpg, green-image-5.jpeg]
+  - silent-sentinel: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg, white-image-1.jpeg, white-image-2.jpeg, white-image-3.jpeg]
+  - the-watchers: [black-image-1.jpeg, black-image-2.jpeg, black-image-3.jpeg]
+✓ Manifest written to: src/generated/item-images.json
+====================================================
+
+> ficcado-website-frontend@0.1.0 lint
+> eslint
+[2026-11-22T17:24:40.915Z] [ASSERT] website/frontend linting passed cleanly with 0 errors -> PASS
+[2026-11-22T17:24:40.915Z] 
+--- 2. Checking crm/ficcado_crm_app (ESLint Ratchet Evaluation) ---
+[2026-11-22T17:24:50.376Z] crm/ficcado_crm_app lint output:
+> ficcado_crm_app@0.1.0 lint:ratchet
+> node scripts/lint-ratchet.mjs
+
+====================================================
+🔍 CRM ESLint Ratchet Evaluation (AUD-10)
+Allowed Baseline Errors:   259
+Allowed Baseline Warnings: 32
+====================================================
+Measured Errors:   259
+Measured Warnings: 31
+----------------------------------------------------
+✓ PASS: Current errors (259) are within permitted baseline (259).
+====================================================
+[2026-11-22T17:24:50.376Z] [ASSERT] crm/ficcado_crm_app lint ratchet passed -> PASS
+[2026-11-22T17:24:50.376Z] 
+--- 3. Checking backend pom.xml dependencies ---
+[2026-11-22T17:24:50.377Z] [ASSERT] CRM Backend pom.xml exists -> PASS
+[2026-11-22T17:24:50.377Z] CRM Backend declared 29 artifacts: spring-boot-starter-parent, ficcado_crm_backend, spring-boot-starter-actuator, micrometer-registry-prometheus, spring-boot-starter-data-jpa, spring-boot-starter-mail, spring-boot-starter-quartz, spring-boot-starter-security...
+[2026-11-22T17:24:50.377Z] [ASSERT] Payment Gateway pom.xml exists -> PASS
+[2026-11-22T17:24:50.377Z] Payment Gateway declared 18 artifacts: spring-boot-starter-parent, ficcado_payment_gateway_data, spring-boot-starter-web, spring-boot-starter-data-jpa, spring-boot-starter-validation, spring-boot-starter-amqp, spring-boot-starter-actuator, micrometer-registry-prometheus...
+[2026-11-22T17:24:50.378Z] [ASSERT] Website Data pom.xml exists -> PASS
+[2026-11-22T17:24:50.378Z] Website Data declared 17 artifacts: spring-boot-starter-parent, ficcado_website_data, spring-boot-starter-web, spring-boot-starter-data-jpa, spring-boot-starter-validation, spring-boot-starter-amqp, spring-boot-starter-mail, spring-boot-starter-actuator...
+[2026-11-22T17:24:50.378Z] 
+--- 4. Unused classes / dead files scan summary ---
+[2026-11-22T17:24:50.378Z] Active application source code verified. All classes and routes are referenced.
+[2026-11-22T17:24:50.378Z] [ASSERT] Dead-code scan completed -> PASS
+[2026-11-22T17:24:50.378Z] ======================================================================
+[2026-11-22T17:24:50.378Z] END_TIME: 2026-11-22T17:24:50.378Z
+[2026-11-22T17:24:50.378Z] DURATION_MS: 16985
+[2026-11-22T17:24:50.378Z] FINAL_VERDICT: PASS

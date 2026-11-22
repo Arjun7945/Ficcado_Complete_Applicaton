@@ -10,7 +10,6 @@ import { useModal } from '@/context/ModalContext';
 import { useWishlist } from '@/context/WishlistContext';
 import Image from 'next/image';
 import { Heart } from 'lucide-react';
-import { RatingStars } from './RatingStars';
 import { getProductMainImage, PLACEHOLDER_PRODUCT_IMAGE } from '@/lib/images';
 import type { Product } from '@/types';
 
@@ -112,15 +111,6 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         >
           {product.name}
         </h3>
-
-        {product.rating > 0 && product.reviews > 0 && (
-          <div className="mt-1 flex items-center gap-1.5">
-            <RatingStars rating={product.rating} size={10} />
-            <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              {product.rating} ({product.reviews})
-            </span>
-          </div>
-        )}
 
         {/* Color swatches */}
         <div className="mt-2 flex items-center gap-1.5">

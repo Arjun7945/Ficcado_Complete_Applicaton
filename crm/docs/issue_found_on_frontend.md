@@ -35,7 +35,7 @@
 **What is happening**:
 Lines 8 and 9 of `.env.local` and line 8 of `.env.deploy` contain:
 ```json
-GOOGLE_SERVICE_ACCOUNT_KEY={"type":"service_account","project_id":"ficcado-crm-management","private_key_id":"6654096d067c92cabd729c05e9e0d78eab37297c","private_key":"-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC4koKjX+Vzhcj1..."}
+GOOGLE_SERVICE_ACCOUNT_KEY={"type":"service_account","project_id":"ficcado-crm-management","private_key_id":"[REDACTED]","private_key":"[REDACTED_RSA_PRIVATE_KEY]"}
 ```
 
 **Why it is wrong**:

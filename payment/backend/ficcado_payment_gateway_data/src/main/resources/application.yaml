@@ -13,7 +13,7 @@ spring:
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ficcado_payment_gateway_data}
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:arjun7945}
+    password: ${DB_PASSWORD:}
     driver-class-name: org.postgresql.Driver
     hikari:
       pool-name: FiccadoPaymentHikariPool
@@ -37,15 +37,28 @@ spring:
     enabled: true
     baseline-on-migrate: true
     locations: classpath:db/migration
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:ficcado_rabbit}
+    password: ${RABBITMQ_PASSWORD}
+    template:
+      mandatory: true
+      retry:
+        enabled: true
+        initial-interval: 1000ms
+        max-attempts: 3
 
 app:
   razorpay:
-    key-id: ${RAZORPAY_KEY_ID:rzp_test_TsbicMgh2nVxPz}
-    key-secret: ${RAZORPAY_KEY_SECRET:4dn8ADZAdGtoLgByDmf9Wui7}
-    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:rzp_webhook_secret_12345}
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
     base-url: ${RAZORPAY_BASE_URL:https://api.razorpay.com/v1}
     connect-timeout-ms: ${RAZORPAY_CONNECT_TIMEOUT_MS:5000}
     read-timeout-ms: ${RAZORPAY_READ_TIMEOUT_MS:5000}
+  gateway:
+    shared-secret: ${GATEWAY_SHARED_SECRET:ficcado-gateway-internal-shared-secret-key-change-in-prod}
   ficcado-data:
     url: ${FICCADO_DATA_URL:http://localhost:8081}
     internal-secret: ${INTERNAL_API_KEY:ficcado-internal-service-secret-key-change-in-prod}
@@ -55,6 +68,7 @@ app:
   outbox:
     relay-enabled: ${OUTBOX_RELAY_ENABLED:true}
     relay-fixed-delay-ms: ${OUTBOX_RELAY_FIXED_DELAY_MS:5000}
+    transport: ${OUTBOX_TRANSPORT:AMQP}
   reconciliation:
     enabled: ${RECONCILIATION_ENABLED:true}
     cron: ${RECONCILIATION_CRON:0 */10 * * * *}

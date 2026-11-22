@@ -30,7 +30,6 @@ import { useToast } from '@/context/ToastContext';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { useModal } from '@/context/ModalContext';
 import { ApiError, isSessionExpiredError } from '@/lib/api/client';
-import { getCustomerToken } from '@/lib/api/sessionToken';
 import { getColorName } from '@/lib/colors';
 import { createPaymentOrder, verifyPayment, CreatePaymentOrderPayload } from '@/lib/api/payments';
 import {
@@ -439,10 +438,7 @@ export default function CheckoutPage() {
       };
 
       const orderHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
-      const customerToken = getCustomerToken();
-      if (customerToken) {
-        orderHeaders['Authorization'] = `Bearer ${customerToken}`;
-      }
+      // VW-028: Session cookie sent automatically via ambient credentials
 
       const res = await fetch('/api/orders', {
         method: 'POST',
@@ -609,9 +605,6 @@ export default function CheckoutPage() {
                   subtotal: subtotalAmount,
                   deliveryCharge,
                   customerName: customer?.name || '',
-                  customerEmail: customer?.email || '',
-                  customerPhone: customer?.phone || '',
-                  shippingAddress: selectedAddress.address,
                 }),
               );
               router.push('/checkout/confirmation');

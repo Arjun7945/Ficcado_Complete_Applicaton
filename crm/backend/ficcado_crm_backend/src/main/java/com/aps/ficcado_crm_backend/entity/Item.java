@@ -49,11 +49,13 @@ public class Item {
     @Builder.Default
     private Long version = 0L;
 
+    @org.hibernate.annotations.BatchSize(size = 500)
     @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("displayOrder ASC")
     @Builder.Default
     private List<ItemColor> colors = new ArrayList<>();
 
+    @org.hibernate.annotations.BatchSize(size = 500)
     @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("id ASC")
     @Builder.Default
@@ -67,8 +69,9 @@ public class Item {
     // ── Item Images (Phase 129) ───────────────────────────────────────────────
     // Ordered by display_order; position-1 is the cover image shown as thumbnail
     // everywhere this item is referenced across the CRM.
+    @org.hibernate.annotations.BatchSize(size = 500)
     @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true,
-               fetch = FetchType.EAGER)
+               fetch = FetchType.LAZY)
     @OrderBy("displayOrder ASC")
     @Builder.Default
     private List<ItemImage> images = new ArrayList<>();

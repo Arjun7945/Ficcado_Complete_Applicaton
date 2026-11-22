@@ -28,7 +28,8 @@ export async function GET(request: Request) {
       user: adminObj,
       admin: adminObj,
     });
-  } catch (err: any) {
-    return Response.json({ authenticated: false, error: err.message }, { status: 401 });
+  } catch (err: unknown) {
+    const error = err as Error;
+    return Response.json({ authenticated: false, error: error.message }, { status: 401 });
   }
 }

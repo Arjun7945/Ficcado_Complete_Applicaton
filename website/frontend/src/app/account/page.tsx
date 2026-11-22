@@ -25,7 +25,7 @@ import {
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { useModal } from '@/context/ModalContext';
 import { useToast } from '@/context/ToastContext';
-import { ApiError, isSessionExpiredError } from '@/lib/api/client';
+import { isSessionExpiredError } from '@/lib/api/client';
 import { CustomerOrder, getCustomerOrders, updateCustomerProfile, addCustomerAddress, deleteCustomerAddress } from '@/lib/api/auth';
 import { normalizePhone, isValidIndianPhone } from '@/lib/phone';
 

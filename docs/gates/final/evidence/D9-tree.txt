@@ -1,0 +1,198 @@
+.
+├── .dockerignore
+├── .editorconfig
+├── .env.example
+├── .env.production.generated
+├── .github/
+│   ├── lint-baseline/
+│   │   └── crm.json
+│   └── workflows/
+│       └── ci-cd.yaml
+├── .gitignore
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── crm/
+│   ├── backend/
+│   │   └── ficcado_crm_backend/
+│   ├── docs/
+│   │   ├── executor.md
+│   │   ├── issue_found_on_backend.md
+│   │   ├── issue_found_on_frontend.md
+│   │   ├── openapi.json
+│   │   ├── overall_exp.md
+│   │   ├── Project_analyzer_and_reporter.md
+│   │   ├── project_architecture_and_overall_report.md
+│   │   ├── safety_management_completed_report.md
+│   │   ├── safety_management_part2_completed_report.md
+│   │   ├── Safety_management_part2.md
+│   │   └── Safety_management.md
+│   └── ficcado_crm_app/
+│       ├── .dockerignore
+│       ├── .gitignore
+│       ├── AGENT_PROGRESS.md
+│       ├── AGENTS.md
+│       ├── app/
+│       ├── assets/
+│       ├── CLAUDE.md
+│       ├── CODE_AUDIT_LOG.md
+│       ├── components/
+│       ├── docs/
+│       ├── eslint.config.mjs
+│       ├── lib/
+│       ├── next-env.d.ts
+│       ├── next.config.ts
+│       ├── package-lock.json
+│       ├── package.json
+│       ├── postcss.config.mjs
+│       ├── proxy.ts
+│       ├── public/
+│       ├── README.md
+│       ├── scripts/
+│       ├── test/
+│       ├── tsconfig.json
+│       ├── tsconfig.tsbuildinfo
+│       ├── types/
+│       └── vitest.config.mts
+├── docs/
+│   ├── 01-overview.md
+│   ├── 02-architecture.md
+│   ├── 03-ecosystem-and-features.md
+│   ├── 04-data-model.md
+│   ├── 05-api-reference.md
+│   ├── 06-authentication-and-sessions.md
+│   ├── 07-payments-and-orders.md
+│   ├── 08-security.md
+│   ├── 09-configuration.md
+│   ├── 10-deployment.md
+│   ├── 11-operations-runbook.md
+│   ├── 12-testing.md
+│   ├── 13-performance.md
+│   ├── 14-frontend-guide.md
+│   ├── 15-decisions.md
+│   ├── 16-glossary-and-faq.md
+│   ├── design/
+│   │   ├── bn5-design-corrections.md
+│   │   ├── images-and-caching.md
+│   │   ├── order-notification-rabbitmq.md
+│   │   └── server-side-cart.md
+│   ├── Ficcadocompleterebuild.md
+│   ├── gates/
+│   │   ├── bn5/
+│   │   ├── bn6/
+│   │   ├── bn7/
+│   │   └── final/
+│   ├── Part2_Addendum.md
+│   ├── PART4_COLOR_AUDIT.md
+│   ├── README.md
+│   ├── reportofphase1to6.md
+│   └── SCALING_NOTES.md
+├── Finalcleanup.md
+├── gateway/
+│   ├── .dockerignore
+│   ├── nginx.conf
+│   ├── proxy.mjs
+│   └── README.md
+├── infra/
+│   ├── .dockerignore
+│   ├── .env
+│   ├── .env.example
+│   ├── .gitattributes
+│   ├── .gitignore
+│   ├── docker-compose.yml
+│   ├── env/
+│   │   ├── crm-frontend.env.example
+│   │   ├── crm.env.example
+│   │   ├── gateway.env.example
+│   │   ├── generated/
+│   │   ├── infra.env.example
+│   │   ├── payment-gateway.env.example
+│   │   ├── website-data.env.example
+│   │   └── website-frontend.env.example
+│   ├── gateway/
+│   │   └── nginx.conf.template
+│   ├── monitoring/
+│   │   └── prometheus.yml
+│   ├── postgres/
+│   │   └── init/
+│   └── README-env.md
+├── LICENSE
+├── loadtests/
+│   ├── checkout-order.js
+│   ├── full-flow.js
+│   ├── login-session.js
+│   ├── mock-server.mjs
+│   ├── product-catalog.js
+│   └── wishlist-flow.js
+├── payment/
+│   └── backend/
+│       └── ficcado_payment_gateway_data/
+├── README.md
+├── scripts/
+│   ├── bn7/
+│   ├── final/
+│   │   ├── common.mjs
+│   │   ├── f-a1-inventory.mjs
+│   │   ├── f-a2-removal.mjs
+│   │   ├── f-a3-dead-code.mjs
+│   │   ├── f-a4-ignore-files.mjs
+│   │   ├── f-b1-variable-inventory.mjs
+│   │   ├── f-b2-templates.mjs
+│   │   ├── f-b3-global-template.mjs
+│   │   ├── f-b4-generator-script.mjs
+│   │   ├── f-b5a-wireup-diff.mjs
+│   │   ├── f-b5b-prod-boot-guard.mjs
+│   │   ├── f-b5c-image-context.mjs
+│   │   ├── f-b5d-secret-scan.mjs
+│   │   ├── f-c1-structure.mjs
+│   │   ├── f-c2-docs.mjs
+│   │   ├── f-c3-readme.mjs
+│   │   ├── f-c4-consistency.mjs
+│   │   ├── f-d1-backend-verify.mjs
+│   │   ├── f-d2-frontend-build.mjs
+│   │   ├── f-d3-compose-health.mjs
+│   │   ├── f-d5-load-smoke.mjs
+│   │   ├── f-d7-secret-scan-tree.mjs
+│   │   ├── f-d8-docs-brand-check.mjs
+│   │   └── f-d9-tree-check.mjs
+│   ├── generate-env.ps1
+│   └── generate-env.sh
+├── SECURITY.md
+├── tests/
+│   ├── e2e/
+│   │   └── playwright-e2e.mjs
+│   ├── load/
+│   │   ├── checkout-order.js
+│   │   ├── full-flow.js
+│   │   ├── login-session.js
+│   │   ├── mock-server.mjs
+│   │   ├── product-catalog.js
+│   │   ├── short-load-smoke.js
+│   │   └── wishlist-flow.js
+│   └── README.md
+└── website/
+    ├── backend/
+    │   └── ficcado_website_data/
+    └── frontend/
+        ├── .dockerignore
+        ├── .env.example
+        ├── .env.local
+        ├── .env.production
+        ├── .gitignore
+        ├── AGENTS.md
+        ├── CLAUDE.md
+        ├── eslint.config.mjs
+        ├── EXPANSION.md
+        ├── next-env.d.ts
+        ├── next.config.ts
+        ├── package-lock.json
+        ├── package.json
+        ├── playwright-report/
+        ├── playwright.config.ts
+        ├── postcss.config.mjs
+        ├── public/
+        ├── README.md
+        ├── scripts/
+        ├── src/
+        ├── tests/
+        ├── tsconfig.json
+        └── tsconfig.tsbuildinfo

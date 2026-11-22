@@ -53,6 +53,11 @@ public class InternalSessionController {
         }
 
         try {
+            if (customerAuthService.isTokenRevoked(token)) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("valid", false, "message", "Token is revoked", "code", "UNAUTHORIZED"));
+            }
+
             Claims claims = customerAuthService.validateCustomerToken(token);
             String sid = claims.get("sid", String.class);
             if (sid == null) {

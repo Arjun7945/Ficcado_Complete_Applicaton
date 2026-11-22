@@ -33,7 +33,7 @@ public class ActivityLogService {
      * @param recordId  The ID or invoice number of the affected record
      * @param message   Human-readable description of what changed
      */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void log(Admin admin, String action, String module, String moduleKey,
                     String recordId, String message) {
         log.debug("Activity log [{}]: {} - {} (admin={})", module, action, message, admin != null ? admin.getAdminName() : "System");

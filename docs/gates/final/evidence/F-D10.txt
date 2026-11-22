@@ -1,0 +1,48 @@
+[2026-11-22T18:29:18.547Z] COMMAND: node scripts/final/f-d10.mjs
+[2026-11-22T18:29:18.549Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T18:29:18.549Z] GIT_STATUS_COUNT: 278
+[2026-11-22T18:29:18.549Z] START_TIME: 2026-11-22T18:29:18.401Z
+[2026-11-22T18:29:18.549Z] CHECK_ID: F-D10 - Quarantine directory purge after complete verification
+[2026-11-22T18:29:18.549Z] ======================================================================
+[2026-11-22T18:29:18.549Z] Evaluating F-D10: Quarantine purge per §D10...
+
+[2026-11-22T18:29:18.549Z] --- 1. Ledger Verification (Checks F-D1 through F-D9) ---
+[2026-11-22T18:29:18.549Z] [ASSERT] LEDGER.md exists -> PASS
+[2026-11-22T18:29:18.550Z] Check F-D1 status in ledger: PASS (exit 0)
+[2026-11-22T18:29:18.550Z] [ASSERT] Pre-requisite check F-D1 is verified PASS with exit 0 in ledger -> PASS
+[2026-11-22T18:29:18.550Z] Check F-D2 status in ledger: PASS (exit 0)
+[2026-11-22T18:29:18.550Z] [ASSERT] Pre-requisite check F-D2 is verified PASS with exit 0 in ledger -> PASS
+[2026-11-22T18:29:18.550Z] Check F-D3 status in ledger: PASS (exit 0)
+[2026-11-22T18:29:18.550Z] [ASSERT] Pre-requisite check F-D3 is verified PASS with exit 0 in ledger -> PASS
+[2026-11-22T18:29:18.550Z] Check F-D4 status in ledger: PASS (exit 0)
+[2026-11-22T18:29:18.550Z] [ASSERT] Pre-requisite check F-D4 is verified PASS with exit 0 in ledger -> PASS
+[2026-11-22T18:29:18.550Z] Check F-D5 status in ledger: PASS (exit 0)
+[2026-11-22T18:29:18.550Z] [ASSERT] Pre-requisite check F-D5 is verified PASS with exit 0 in ledger -> PASS
+[2026-11-22T18:29:18.550Z] Check F-D6 status in ledger: PASS (exit 0)
+[2026-11-22T18:29:18.550Z] [ASSERT] Pre-requisite check F-D6 is verified PASS with exit 0 in ledger -> PASS
+[2026-11-22T18:29:18.550Z] Check F-D7 status in ledger: PASS (exit 0)
+[2026-11-22T18:29:18.550Z] [ASSERT] Pre-requisite check F-D7 is verified PASS with exit 0 in ledger -> PASS
+[2026-11-22T18:29:18.550Z] Check F-D8 status in ledger: PASS (exit 0)
+[2026-11-22T18:29:18.550Z] [ASSERT] Pre-requisite check F-D8 is verified PASS with exit 0 in ledger -> PASS
+[2026-11-22T18:29:18.550Z] Check F-D9 status in ledger: PASS (exit 0)
+[2026-11-22T18:29:18.550Z] [ASSERT] Pre-requisite check F-D9 is verified PASS with exit 0 in ledger -> PASS
+[2026-11-22T18:29:18.550Z] 
+--- 2. Verifying Preserved Backup Archive ---
+[2026-11-22T18:29:18.550Z] Found backup archives in E:\A FICCADO Full App: ficcado-backup-20261122-224350.zip
+[2026-11-22T18:29:18.550Z] [ASSERT] At least one full repository backup zip archive is preserved -> PASS
+[2026-11-22T18:29:18.550Z] Backup file: E:\A FICCADO Full App\ficcado-backup-20261122-224350.zip (Size: 70.46 MB)
+[2026-11-22T18:29:18.550Z] [ASSERT] Backup archive size is valid (> 10 MB) -> PASS
+[2026-11-22T18:29:18.550Z] 
+--- 3. Purging Quarantine Directory ---
+[2026-11-22T18:29:18.550Z] Removing quarantine tree at: E:\A FICCADO Full App\ficcado-quarantine
+[2026-11-22T18:29:18.569Z] Quarantine directory removed.
+[2026-11-22T18:29:18.569Z] [ASSERT] Quarantine directory is completely purged from disk -> PASS
+[2026-11-22T18:29:18.569Z] 
+Verification summary:
+[2026-11-22T18:29:18.569Z] - All prerequisite verification gates F-D1 through F-D9 passed.
+[2026-11-22T18:29:18.569Z] - Backup archive ficcado-backup-20261122-224350.zip (70.46 MB) preserved for owner.
+[2026-11-22T18:29:18.569Z] - Quarantine directory purged.
+[2026-11-22T18:29:18.569Z] ======================================================================
+[2026-11-22T18:29:18.569Z] END_TIME: 2026-11-22T18:29:18.569Z
+[2026-11-22T18:29:18.569Z] DURATION_MS: 168
+[2026-11-22T18:29:18.569Z] FINAL_VERDICT: PASS

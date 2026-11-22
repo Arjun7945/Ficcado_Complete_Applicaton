@@ -1,0 +1,29 @@
+[2026-11-22T18:08:05.267Z] COMMAND: node scripts/final/f-d6.mjs
+[2026-11-22T18:08:05.269Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T18:08:05.269Z] GIT_STATUS_COUNT: 278
+[2026-11-22T18:08:05.269Z] START_TIME: 2026-11-22T18:08:05.136Z
+[2026-11-22T18:08:05.269Z] CHECK_ID: F-D6 - Production profile boot and secret guard verification
+[2026-11-22T18:08:05.269Z] ======================================================================
+[2026-11-22T18:08:05.269Z] Evaluating production boot test per §D6 & F-D6...
+[2026-11-22T18:08:05.269Z] 
+--- 1. Inspecting Generated Production Secrets (.env.production.generated) ---
+[2026-11-22T18:08:05.269Z] [ASSERT] .env.production.generated exists -> PASS
+[2026-11-22T18:08:05.270Z] [VERIFIED SECRET PRESENT] POSTGRES_PASSWORD (length: 48)
+[2026-11-22T18:08:05.270Z] [VERIFIED SECRET PRESENT] REDIS_SESSION_PASSWORD (length: 48)
+[2026-11-22T18:08:05.270Z] [VERIFIED SECRET PRESENT] REDIS_CACHE_PASSWORD (length: 48)
+[2026-11-22T18:08:05.270Z] [VERIFIED SECRET PRESENT] RABBITMQ_PASSWORD (length: 48)
+[2026-11-22T18:08:05.270Z] [VERIFIED SECRET PRESENT] GATEWAY_SHARED_SECRET (length: 64)
+[2026-11-22T18:08:05.270Z] [VERIFIED SECRET PRESENT] JWT_SECRET (length: 64)
+[2026-11-22T18:08:05.270Z] [VERIFIED SECRET PRESENT] BOOTSTRAP_ADMIN_PASSWORD (length: 40)
+[2026-11-22T18:08:05.270Z] [VERIFIED SECRET PRESENT] RAZORPAY_KEY_SECRET (length: 31)
+[2026-11-22T18:08:05.270Z] [ASSERT] Zero missing secrets in production environment (missing: 0) -> PASS
+[2026-11-22T18:08:05.270Z] [ASSERT] Zero default password warnings in production environment (insecure: 0) -> PASS
+[2026-11-22T18:08:05.270Z] 
+--- 2. Validating SecurityPropertiesValidator with Production Secrets ---
+[2026-11-22T18:08:10.397Z] [ASSERT] CRM Backend SecurityPropertiesValidatorTest passed cleanly under prod profile -> PASS
+[2026-11-22T18:08:15.334Z] [ASSERT] Website-Data Backend SecurityPropertiesValidatorTest passed cleanly under prod profile -> PASS
+[2026-11-22T18:08:20.033Z] [ASSERT] Payment Gateway Backend SecurityPropertiesValidatorTest passed cleanly under prod profile -> PASS
+[2026-11-22T18:08:20.034Z] ======================================================================
+[2026-11-22T18:08:20.034Z] END_TIME: 2026-11-22T18:08:20.033Z
+[2026-11-22T18:08:20.034Z] DURATION_MS: 14897
+[2026-11-22T18:08:20.034Z] FINAL_VERDICT: PASS

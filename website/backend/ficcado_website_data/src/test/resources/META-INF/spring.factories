@@ -1,0 +1,7 @@
+org.springframework.context.ApplicationContextInitializer=\
+  com.aps.ficcado_website_data.guard.TestDatabaseSafetyGuard
+org.springframework.boot.env.EnvironmentPostProcessor=\
+  com.aps.ficcado_website_data.guard.TestDatabaseSafetyGuard
+org.springframework.test.context.TestExecutionListener=\
+  com.aps.ficcado_website_data.guard.TestDatabaseSafetyGuard
+

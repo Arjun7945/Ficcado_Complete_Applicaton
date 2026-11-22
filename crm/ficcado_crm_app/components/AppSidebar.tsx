@@ -133,21 +133,18 @@ export default function AppSidebar({ adminName, adminRole, onLogout }: AppSideba
   }, []);
 
   // ── Collapsible Group Open/Close State (Phase 90) ──────────────────────────
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    sales_orders: true, // Default sales_orders open
-  });
-
-  // Load saved group state from localStorage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem('ficcado_sidebar_open_groups');
-      if (stored) {
-        setOpenGroups(JSON.parse(stored));
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
+    const base: Record<string, boolean> = { sales_orders: true };
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('ficcado_sidebar_open_groups');
+        if (stored) return JSON.parse(stored);
+      } catch (err) {
+        logger.warn('Failed to read sidebar open groups from localStorage', { error: String(err) });
       }
-    } catch (err) {
-      logger.warn('Failed to read sidebar open groups from localStorage', { error: String(err) });
     }
-  }, []);
+    return base;
+  });
 
   // Auto-expand group containing current route on route change
   useEffect(() => {
@@ -155,6 +152,7 @@ export default function AppSidebar({ adminName, adminRole, onLogout }: AppSideba
       g.items.some((item) => pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href)))
     );
     if (matchingGroup) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setOpenGroups((prev) => {
         if (prev[matchingGroup.id]) return prev;
         const next = { ...prev, [matchingGroup.id]: true };

@@ -23,7 +23,7 @@ public class SalesLogService {
 
     private final SalesLogRepository salesLogRepository;
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void log(Admin admin, String module, String operation,
                     String invoiceNumber, String message) {
         log.debug("Sales log [{} - {}]: invoice={} message='{}' (admin={})",

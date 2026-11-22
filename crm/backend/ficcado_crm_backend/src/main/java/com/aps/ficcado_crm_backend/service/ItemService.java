@@ -14,6 +14,7 @@ import com.aps.ficcado_crm_backend.repository.ItemRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -134,7 +135,11 @@ public class ItemService {
     }
 
     @Transactional
-    @CacheEvict(value = {"public-products", "public-product-id", "public-product-slug", "public-categories"}, allEntries = true)
+    @Caching(evict = {
+        @CacheEvict(value = "public-product-id", key = "#id"),
+        @CacheEvict(value = "public-product-slug", allEntries = true),
+        @CacheEvict(value = "public-products", allEntries = true)
+    })
     public Optional<Item> updateItem(Long id, String itemName, String itemType,
                                      BigDecimal priceOfItem, BigDecimal costPrice,
                                      List<String> sizes, ItemStatus currentStatus,

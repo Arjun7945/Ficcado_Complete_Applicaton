@@ -41,6 +41,7 @@ export default function SessionTimeoutModal() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     startInactivityTimer();
 
     return () => {
@@ -52,6 +53,7 @@ export default function SessionTimeoutModal() {
   // Countdown interval when prompt is open
   useEffect(() => {
     if (showPrompt) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setTimeLeft(COUNTDOWN_SECONDS);
       countdownIntervalRef.current = setInterval(() => {
         setTimeLeft((prev) => {

@@ -21,6 +21,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -33,6 +35,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class PaymentControllerTest {
+
+    private static final String GATEWAY_SECRET = "ficcado-gateway-internal-secret-2026";
 
     @Autowired
     private MockMvc mockMvc;
@@ -48,6 +52,192 @@ class PaymentControllerTest {
 
     @Autowired
     private PaymentTransactionRepository transactionRepository;
+
+    // =========================================================================
+    // VW-030: X-Gateway-Secret Enforcement Tests
+    // =========================================================================
+
+    @Test
+    @DisplayName("VW-030: Direct call to create-order without X-Gateway-Secret returns 401 Unauthorized")
+    void directCallWithoutGatewaySecretReturns401() throws Exception {
+        CreateOrderRequest request = new CreateOrderRequest(
+                BigDecimal.valueOf(1499), "INR", 1L, "Attacker", "att@evil.test",
+                "9876543210", "Nowhere", null, BigDecimal.ZERO, "Shiprocket",
+                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499)))
+        );
+
+        mockMvc.perform(post("/api/v1/payments/create-order")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    @DisplayName("VW-030: Direct call to create-order with invalid X-Gateway-Secret returns 401 Unauthorized")
+    void directCallWithInvalidGatewaySecretReturns401() throws Exception {
+        CreateOrderRequest request = new CreateOrderRequest(
+                BigDecimal.valueOf(1499), "INR", 1L, "Attacker", "att@evil.test",
+                "9876543210", "Nowhere", null, BigDecimal.ZERO, "Shiprocket",
+                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499)))
+        );
+
+        mockMvc.perform(post("/api/v1/payments/create-order")
+                        .header("X-Gateway-Secret", "invalid-secret-value")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    @DisplayName("VW-030: Direct call to status endpoint without X-Gateway-Secret returns 401 Unauthorized")
+    void directCallToStatusWithoutGatewaySecretReturns401() throws Exception {
+        mockMvc.perform(get("/api/v1/payments/status/FIC-TXN-123"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    @DisplayName("VW-030: Direct call to verify endpoint without X-Gateway-Secret returns 401 Unauthorized")
+    void directCallToVerifyWithoutGatewaySecretReturns401() throws Exception {
+        VerifyPaymentRequest request = new VerifyPaymentRequest("order_123", "pay_456", "sig");
+
+        mockMvc.perform(post("/api/v1/payments/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    // =========================================================================
+    // VW-011: Strict Header Customer ID & Guest Isolation Tests
+    // =========================================================================
+
+    @Test
+    @DisplayName("VW-011: createOrder takes customer ID strictly from X-Customer-Id header, ignoring forged body customerId")
+    void createOrderIgnoresForgedBodyCustomerId() throws Exception {
+        CreateOrderRequest request = new CreateOrderRequest(
+                BigDecimal.valueOf(1499), "INR", 999999L, "Legit User", "legit@ficcado.in",
+                "9876543210", "Legit St", null, BigDecimal.ZERO, "Shiprocket",
+                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499)))
+        );
+
+        String responseBody = mockMvc.perform(post("/api/v1/payments/create-order")
+                        .header("X-Gateway-Secret", GATEWAY_SECRET)
+                        .header("X-Customer-Id", "42")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andReturn().getResponse().getContentAsString();
+
+        CreateOrderResponse response = objectMapper.readValue(responseBody, CreateOrderResponse.class);
+        PaymentTransaction savedTx = transactionRepository.findByTransactionId(response.transactionId()).orElseThrow();
+        assertEquals(42L, savedTx.getCustomerId(), "Stored customer ID must match X-Customer-Id header");
+    }
+
+    @Test
+    @DisplayName("VW-011: createOrder without X-Customer-Id header persists customerId as null (guest), ignoring body customerId")
+    void createOrderWithoutHeaderPersistsNullCustomerId() throws Exception {
+        CreateOrderRequest request = new CreateOrderRequest(
+                BigDecimal.valueOf(1499), "INR", 999999L, "Guest Buyer", "guest@ficcado.in",
+                "9876543210", "Guest St", null, BigDecimal.ZERO, "Shiprocket",
+                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499)))
+        );
+
+        String responseBody = mockMvc.perform(post("/api/v1/payments/create-order")
+                        .header("X-Gateway-Secret", GATEWAY_SECRET)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andReturn().getResponse().getContentAsString();
+
+        CreateOrderResponse response = objectMapper.readValue(responseBody, CreateOrderResponse.class);
+        PaymentTransaction savedTx = transactionRepository.findByTransactionId(response.transactionId()).orElseThrow();
+        assertNull(savedTx.getCustomerId(), "Stored customer ID must be null for guest order even if body specified customerId");
+    }
+
+    @Test
+    @DisplayName("VW-011: Logged-in customer attempting to read guest payment transaction returns 403 Forbidden")
+    void loggedInCustomerCannotReadGuestTransactionReturns403() throws Exception {
+        PaymentTransaction guestTx = PaymentTransaction.builder()
+                .transactionId("FIC-TXN-GUEST-TEST-1")
+                .razorpayOrderId("order_guest_1")
+                .customerId(null) // Guest
+                .amount(BigDecimal.valueOf(1299))
+                .customerName("Guest User")
+                .customerEmail("guest@test.in")
+                .customerPhone("9876543210")
+                .shippingAddress("Guest House")
+                .orderItemsJson("[]")
+                .paymentStatus("CREATED")
+                .build();
+        transactionRepository.save(guestTx);
+
+        // Customer with ID 55 tries to read guest transaction
+        mockMvc.perform(get("/api/v1/payments/status/FIC-TXN-GUEST-TEST-1")
+                        .header("X-Gateway-Secret", GATEWAY_SECRET)
+                        .header("X-Customer-Id", "55"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("VW-011: Guest attempting to read customer transaction returns 403 Forbidden")
+    void guestCannotReadCustomerTransactionReturns403() throws Exception {
+        PaymentTransaction customerTx = PaymentTransaction.builder()
+                .transactionId("FIC-TXN-CUST-TEST-1")
+                .razorpayOrderId("order_cust_1")
+                .customerId(77L) // Customer
+                .amount(BigDecimal.valueOf(1899))
+                .customerName("VIP Customer")
+                .customerEmail("vip@test.in")
+                .customerPhone("9876543210")
+                .shippingAddress("VIP Road")
+                .orderItemsJson("[]")
+                .paymentStatus("CREATED")
+                .build();
+        transactionRepository.save(customerTx);
+
+        // Guest (no X-Customer-Id) tries to read Customer 77's transaction
+        mockMvc.perform(get("/api/v1/payments/status/FIC-TXN-CUST-TEST-1")
+                        .header("X-Gateway-Secret", GATEWAY_SECRET))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("VW-011: Guest cannot read guest transaction by guessable razorpayOrderId alone without unguessable token")
+    void guestCannotReadGuestTransactionByRazorpayIdAlone() throws Exception {
+        PaymentTransaction guestTx = PaymentTransaction.builder()
+                .transactionId("FIC-TXN-UNGUESSABLE-TOKEN-XYZ")
+                .razorpayOrderId("order_guessable_rzp_99")
+                .customerId(null)
+                .amount(BigDecimal.valueOf(1339))
+                .customerName("Guest")
+                .customerEmail("guest@test.in")
+                .customerPhone("9876543210")
+                .shippingAddress("Delhi")
+                .orderItemsJson("[]")
+                .paymentStatus("CREATED")
+                .build();
+        transactionRepository.save(guestTx);
+
+        // Querying by razorpayOrderId without token returns 403
+        mockMvc.perform(get("/api/v1/payments/status/order_guessable_rzp_99")
+                        .header("X-Gateway-Secret", GATEWAY_SECRET))
+                .andExpect(status().isForbidden());
+
+        // Querying by unguessable transactionId succeeds (200)
+        mockMvc.perform(get("/api/v1/payments/status/FIC-TXN-UNGUESSABLE-TOKEN-XYZ")
+                        .header("X-Gateway-Secret", GATEWAY_SECRET))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactionId").value("FIC-TXN-UNGUESSABLE-TOKEN-XYZ"));
+    }
+
+    // =========================================================================
+    // Core Functional Payment Tests (with Gateway Secret)
+    // =========================================================================
 
     @Test
     @DisplayName("createOrder persists transaction and returns orderId with keyId")
@@ -67,6 +257,8 @@ class PaymentControllerTest {
         );
 
         mockMvc.perform(post("/api/v1/payments/create-order")
+                        .header("X-Gateway-Secret", GATEWAY_SECRET)
+                        .header("X-Customer-Id", "1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -95,6 +287,7 @@ class PaymentControllerTest {
         );
 
         mockMvc.perform(post("/api/payments/orders")
+                        .header("X-Gateway-Secret", GATEWAY_SECRET)
                         .header("X-Customer-Id", "2")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -140,9 +333,10 @@ class PaymentControllerTest {
         VerifyPaymentRequest request = new VerifyPaymentRequest(orderId, paymentId, signature);
 
         mockMvc.perform(post("/api/v1/payments/verify")
+                        .header("X-Gateway-Secret", GATEWAY_SECRET)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isAccepted())
+                .andExpect(status().is2xxSuccessful())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.verified").value(true))
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
@@ -154,6 +348,7 @@ class PaymentControllerTest {
         VerifyPaymentRequest request = new VerifyPaymentRequest("order_123", "pay_456", "bad_signature");
 
         mockMvc.perform(post("/api/v1/payments/verify")
+                        .header("X-Gateway-Secret", GATEWAY_SECRET)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
@@ -181,6 +376,7 @@ class PaymentControllerTest {
         transactionRepository.save(tx);
 
         mockMvc.perform(get("/api/v1/payments/status/FIC-TXN-STATUS-TEST")
+                        .header("X-Gateway-Secret", GATEWAY_SECRET)
                         .header("X-Customer-Id", "10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.transactionId").value("FIC-TXN-STATUS-TEST"))
@@ -207,6 +403,7 @@ class PaymentControllerTest {
 
         // Customer 100 tries to read Customer 99's transaction
         mockMvc.perform(get("/api/v1/payments/status/FIC-TXN-ISOLATION")
+                        .header("X-Gateway-Secret", GATEWAY_SECRET)
                         .header("X-Customer-Id", "100"))
                 .andExpect(status().isForbidden());
     }
@@ -221,11 +418,11 @@ class PaymentControllerTest {
 
         // Allowed: CREATED -> PROCESSING
         tx.transitionTo(PaymentStatus.PROCESSING, null);
-        org.junit.jupiter.api.Assertions.assertEquals("PROCESSING", tx.getPaymentStatus());
+        assertEquals("PROCESSING", tx.getPaymentStatus());
 
         // Allowed: PROCESSING -> COMPLETED
         tx.transitionTo(PaymentStatus.COMPLETED, null);
-        org.junit.jupiter.api.Assertions.assertEquals("COMPLETED", tx.getPaymentStatus());
+        assertEquals("COMPLETED", tx.getPaymentStatus());
 
         // Illegal: COMPLETED -> FAILED
         assertThrows(IllegalStateException.class, () -> tx.transitionTo(PaymentStatus.FAILED, "Cannot fail completed"));

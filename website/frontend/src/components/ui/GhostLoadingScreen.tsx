@@ -90,10 +90,9 @@ export function GhostLoadingScreen({ type = 'full' }: GhostLoadingProps) {
                   <div className="absolute top-2 left-2 w-14 h-4 rounded-full bg-white/30" />
                   <div className="absolute bottom-2 left-2 w-16 h-5 rounded-full bg-black/25" />
                 </div>
-                {/* Brand & Rating Line */}
+                {/* Brand Line */}
                 <div className="flex items-center justify-between pt-1">
                   <div className="w-20 h-3 rounded skeleton" />
-                  <div className="w-10 h-3 rounded skeleton" />
                 </div>
                 {/* Product Title */}
                 <div className="w-4/5 h-4 rounded skeleton" />

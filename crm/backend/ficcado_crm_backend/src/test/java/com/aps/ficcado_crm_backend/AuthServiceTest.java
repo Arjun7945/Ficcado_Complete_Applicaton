@@ -102,4 +102,27 @@ class AuthServiceTest {
         // Subsequent revocation check should hit in-memory cache
         assertTrue(authService.isTokenRevoked(token));
     }
+
+    @Test
+    @DisplayName("Admin with RESET_REQUIRED prefix can authenticate by matching real hash")
+    void authenticate_shouldSucceedWithResetRequiredPrefix() {
+        Admin resetAdmin = Admin.builder()
+                .id(2L)
+                .adminName("Bootstrapped Admin")
+                .emailId("bootstrap@ficcado.com")
+                .passwordHash("RESET_REQUIRED:$2a$12$hashedPasswordExample")
+                .role(AdminRole.SUPERADMIN)
+                .isActive(true)
+                .build();
+
+        when(adminRepository.findByEmailIdIgnoreCase("bootstrap@ficcado.com"))
+                .thenReturn(Optional.of(resetAdmin));
+        when(passwordEncoder.matches("TempPass123!", "$2a$12$hashedPasswordExample"))
+                .thenReturn(true);
+
+        Optional<Admin> result = authService.authenticate("bootstrap@ficcado.com", "TempPass123!");
+
+        assertTrue(result.isPresent());
+        assertEquals("bootstrap@ficcado.com", result.get().getEmailId());
+    }
 }

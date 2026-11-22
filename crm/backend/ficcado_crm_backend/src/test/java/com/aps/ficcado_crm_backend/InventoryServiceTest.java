@@ -13,6 +13,7 @@ import com.aps.ficcado_crm_backend.repository.ItemRepository;
 import com.aps.ficcado_crm_backend.repository.WarehouseAllocationRepository;
 import com.aps.ficcado_crm_backend.service.ActivityLogService;
 import com.aps.ficcado_crm_backend.service.InventoryService;
+import com.aps.ficcado_crm_backend.service.PublicProductService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,6 +45,9 @@ class InventoryServiceTest {
 
     @Mock
     private ActivityLogService activityLogService;
+
+    @Mock
+    private PublicProductService publicProductService;
 
     @InjectMocks
     private InventoryService inventoryService;

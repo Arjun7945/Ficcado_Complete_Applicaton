@@ -52,6 +52,7 @@ public class CustomerAuthService {
     private final RevokedTokenRepository revokedTokenRepository;
     private final BCryptPasswordEncoder passwordEncoder;
     private final CustomerSessionService customerSessionService;
+    private final com.aps.ficcado_crm_backend.security.CustomerLoginRateLimiter loginRateLimiter;
 
     @Value("${app.jwt.secret}")
     private String jwtSecret;
@@ -113,12 +114,54 @@ public class CustomerAuthService {
 
     @Transactional(readOnly = true)
     public Optional<Customer> authenticate(String email, String rawPassword) {
+        return authenticate(email, rawPassword, "127.0.0.1");
+    }
+
+    /**
+     * Authenticates customer with password, protected by VW-009 brute-force lock & dummy BCrypt.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Customer> authenticate(String email, String rawPassword, String clientIp) {
         if (email == null || rawPassword == null) return Optional.empty();
 
         String normalizedEmail = normalizeEmail(email);
-        return customerRepository.findByEmailIdIgnoreCase(normalizedEmail)
-                .filter(customer -> customer.getPasswordHash() != null)
-                .filter(customer -> passwordEncoder.matches(rawPassword, customer.getPasswordHash()));
+
+        // VW-009: Check if locked
+        if (loginRateLimiter != null && loginRateLimiter.isLocked(normalizedEmail, clientIp)) {
+            log.warn("Customer login rejected - locked due to 5 failed attempts [email={}, ip={}]",
+                    normalizedEmail, clientIp);
+            return Optional.empty();
+        }
+
+        Optional<Customer> maybeCustomer = customerRepository.findByEmailIdIgnoreCase(normalizedEmail);
+
+        if (maybeCustomer.isEmpty() || maybeCustomer.get().getPasswordHash() == null) {
+            // VW-009: Execute dummy BCrypt to ensure constant-time response for unknown email
+            if (loginRateLimiter != null) {
+                loginRateLimiter.executeDummyBcrypt(rawPassword, passwordEncoder);
+                loginRateLimiter.recordFailure(normalizedEmail, clientIp);
+            }
+            return Optional.empty();
+        }
+
+        Customer customer = maybeCustomer.get();
+        boolean matches = passwordEncoder.matches(rawPassword, customer.getPasswordHash());
+        if (!matches) {
+            if (loginRateLimiter != null) {
+                loginRateLimiter.recordFailure(normalizedEmail, clientIp);
+            }
+            return Optional.empty();
+        }
+
+        // VW-009: Reset failure counter upon successful authentication
+        if (loginRateLimiter != null) {
+            loginRateLimiter.recordSuccess(normalizedEmail, clientIp);
+        }
+        return Optional.of(customer);
+    }
+
+    public boolean isLoginLocked(String email, String clientIp) {
+        return loginRateLimiter != null && loginRateLimiter.isLocked(normalizeEmail(email), clientIp);
     }
 
     // ── Password Reset & Verification ─────────────────────────────────────────
@@ -220,25 +263,29 @@ public class CustomerAuthService {
         return getCustomerFromToken(token, true);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = com.aps.ficcado_crm_backend.exception.SessionServiceUnavailableException.class)
     public void revokeToken(String rawToken) {
         if (rawToken == null || rawToken.isBlank()) return;
 
         try {
             Claims claims = validateCustomerToken(rawToken);
-            String sid = claims.get("sid", String.class);
-            if (sid != null) {
-                customerSessionService.deleteSession(sid);
-            }
             String hash = hashToken(rawToken);
             if (!revokedTokenRepository.existsByTokenHash(hash)) {
                 RevokedToken revoked = RevokedToken.builder()
                         .tokenHash(hash)
                         .expiresAt(claims.getExpiration().toInstant())
                         .build();
-                revokedTokenRepository.save(revoked);
-                log.info("Customer token and Redis session revoked successfully on logout");
+                revokedTokenRepository.saveAndFlush(revoked);
+                log.info("Customer token revoked in database on logout");
             }
+
+            String sid = claims.get("sid", String.class);
+            if (sid != null) {
+                customerSessionService.deleteSession(sid);
+            }
+        } catch (com.aps.ficcado_crm_backend.exception.SessionServiceUnavailableException e) {
+            log.warn("Redis session deletion failed during customer logout: {}", e.getMessage());
+            throw e;
         } catch (Exception e) {
             log.warn("Could not parse token during customer logout revocation: {}", e.getMessage());
         }

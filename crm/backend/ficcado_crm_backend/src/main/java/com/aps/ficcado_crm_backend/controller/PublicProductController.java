@@ -3,12 +3,12 @@ package com.aps.ficcado_crm_backend.controller;
 import com.aps.ficcado_crm_backend.dto.PublicProductDto.ApiResponse;
 import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicCategoryResponse;
 import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicProductResponse;
-import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicReviewResponse;
 import com.aps.ficcado_crm_backend.service.PublicProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,6 +20,7 @@ import java.util.List;
  * Exposes read-only catalog data for the Ficcado website via the NGINX Gateway.
  * Fully unauthenticated (permitAll).
  * Completely sanitized: No cost price, internal supplier IDs, or exact warehouse numbers are exposed.
+ * Emits HTTP caching headers: public, max-age=60, stale-while-revalidate=300 (VW-024).
  */
 @Slf4j
 @RestController
@@ -27,6 +28,8 @@ import java.util.List;
 @Tag(name = "Public Catalog (Storefront)")
 @RequiredArgsConstructor
 public class PublicProductController {
+
+    private static final String CATALOG_CACHE_CONTROL = "public, max-age=60, stale-while-revalidate=300";
 
     private final PublicProductService publicProductService;
 
@@ -40,7 +43,9 @@ public class PublicProductController {
                 category, includeOutOfStock, search);
 
         List<PublicProductResponse> products = publicProductService.getAllPublicProducts(category, includeOutOfStock, search);
-        return ResponseEntity.ok(ApiResponse.ok(products));
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, CATALOG_CACHE_CONTROL)
+                .body(ApiResponse.ok(products));
     }
 
     @GetMapping("/products/{id}")
@@ -49,7 +54,9 @@ public class PublicProductController {
         log.info("Public REST request for product [id={}]", id);
 
         return publicProductService.getPublicProductById(id)
-                .map(product -> ResponseEntity.ok(ApiResponse.ok(product)))
+                .map(product -> ResponseEntity.ok()
+                        .header(HttpHeaders.CACHE_CONTROL, CATALOG_CACHE_CONTROL)
+                        .body(ApiResponse.ok(product)))
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -59,7 +66,9 @@ public class PublicProductController {
         log.info("Public REST request for product by slug [{}]", slug);
 
         return publicProductService.getPublicProductBySlug(slug)
-                .map(product -> ResponseEntity.ok(ApiResponse.ok(product)))
+                .map(product -> ResponseEntity.ok()
+                        .header(HttpHeaders.CACHE_CONTROL, CATALOG_CACHE_CONTROL)
+                        .body(ApiResponse.ok(product)))
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -69,16 +78,9 @@ public class PublicProductController {
             @RequestParam(name = "ids") List<Long> ids) {
         log.info("Public REST request for batch products [ids={}]", ids);
         List<PublicProductResponse> products = publicProductService.getPublicProductsByIds(ids);
-        return ResponseEntity.ok(ApiResponse.ok(products));
-    }
-
-    @GetMapping("/products/{id}/reviews")
-    @Operation(summary = "Get public verified reviews for a product")
-    public ResponseEntity<ApiResponse<List<PublicReviewResponse>>> getProductReviews(@PathVariable Long id) {
-        log.info("Public REST request for product reviews [itemId={}]", id);
-
-        List<PublicReviewResponse> reviews = publicProductService.getPublicReviewsForItem(id);
-        return ResponseEntity.ok(ApiResponse.ok(reviews));
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, CATALOG_CACHE_CONTROL)
+                .body(ApiResponse.ok(products));
     }
 
     @GetMapping("/categories")
@@ -87,6 +89,8 @@ public class PublicProductController {
         log.info("Public REST request for storefront categories");
 
         List<PublicCategoryResponse> categories = publicProductService.getPublicCategories();
-        return ResponseEntity.ok(ApiResponse.ok(categories));
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, CATALOG_CACHE_CONTROL)
+                .body(ApiResponse.ok(categories));
     }
 }

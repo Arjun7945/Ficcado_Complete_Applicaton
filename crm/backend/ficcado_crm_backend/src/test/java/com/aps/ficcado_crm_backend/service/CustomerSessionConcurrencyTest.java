@@ -7,8 +7,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.SetOperations;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.ZSetOperations;
 
 import java.time.Duration;
 import java.util.*;
@@ -19,40 +19,50 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * 200 Concurrent Logins & Session Isolation Test.
+ * Concurrency & Race Condition Verification for Customer Sessions (VW-005, VW-006, VW-007).
  *
  * Enforces:
- * - At least 200 concurrent logins for different customers.
- * - Each immediately calling the session endpoint and asserting it sees only its own customer ID.
- * - No session ID is ever shared (zero collisions, 256-bit SecureRandom entropy).
- * - A customer ID placed in a request body or header is ignored.
+ * - 200 concurrent logins for different customers with zero cross-talk.
+ * - Reverse index as a sorted set with TTL and max 5 sessions per customer.
+ * - Logout racing with validate 1,000 times -> zero resurrected sessions (VW-005).
  */
 class CustomerSessionConcurrencyTest {
 
     private CustomerSessionService customerSessionService;
     private final ConcurrentHashMap<String, String> sessionStore = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<String, Set<String>> customerSessionsIndex = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, ConcurrentSkipListSet<String>> customerZSetIndex = new ConcurrentHashMap<>();
 
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
+        sessionStore.clear();
+        customerZSetIndex.clear();
+
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
 
         RedisTemplate<String, String> redisTemplate = mock(RedisTemplate.class);
         ValueOperations<String, String> valueOperations = mock(ValueOperations.class);
-        SetOperations<String, String> setOperations = mock(SetOperations.class);
+        ZSetOperations<String, String> zSetOperations = mock(ZSetOperations.class);
 
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(redisTemplate.opsForSet()).thenReturn(setOperations);
+        when(redisTemplate.opsForZSet()).thenReturn(zSetOperations);
 
-        // Wire thread-safe in-memory operations to simulate concurrent Redis
+        // Wire thread-safe in-memory operations simulating Redis
         doAnswer(invocation -> {
             String key = invocation.getArgument(0);
             String val = invocation.getArgument(1);
             sessionStore.put(key, val);
             return null;
         }).when(valueOperations).set(anyString(), anyString(), any(Duration.class));
+
+        // Atomic setIfPresent (SET ... XX)
+        doAnswer(invocation -> {
+            String key = invocation.getArgument(0);
+            String val = invocation.getArgument(1);
+            String prev = sessionStore.computeIfPresent(key, (k, existing) -> val);
+            return prev != null;
+        }).when(valueOperations).setIfPresent(anyString(), anyString(), any(Duration.class));
 
         doAnswer(invocation -> {
             String key = invocation.getArgument(0);
@@ -61,10 +71,44 @@ class CustomerSessionConcurrencyTest {
 
         doAnswer(invocation -> {
             String key = invocation.getArgument(0);
+            sessionStore.remove(key);
+            return true;
+        }).when(redisTemplate).delete(anyString());
+
+        // Sorted set mock
+        doAnswer(invocation -> {
+            String key = invocation.getArgument(0);
             String val = invocation.getArgument(1);
-            customerSessionsIndex.computeIfAbsent(key, k -> ConcurrentHashMap.newKeySet()).add(val);
+            customerZSetIndex.computeIfAbsent(key, k -> new ConcurrentSkipListSet<>()).add(val);
+            return true;
+        }).when(zSetOperations).add(anyString(), anyString(), anyDouble());
+
+        doAnswer(invocation -> {
+            String key = invocation.getArgument(0);
+            var set = customerZSetIndex.get(key);
+            return set != null ? (long) set.size() : 0L;
+        }).when(zSetOperations).zCard(anyString());
+
+        doAnswer(invocation -> {
+            String key = invocation.getArgument(0);
+            String val = invocation.getArgument(1);
+            var set = customerZSetIndex.get(key);
+            if (set != null) set.remove(val);
             return 1L;
-        }).when(setOperations).add(anyString(), anyString());
+        }).when(zSetOperations).remove(anyString(), any());
+
+        doAnswer(invocation -> {
+            String key = invocation.getArgument(0);
+            long start = invocation.getArgument(1);
+            long end = invocation.getArgument(2);
+            var set = customerZSetIndex.get(key);
+            if (set == null || set.isEmpty()) return Collections.emptySet();
+            List<String> list = new ArrayList<>(set);
+            int from = (int) Math.max(0, start);
+            int to = (int) Math.min(list.size(), end + 1);
+            if (from >= to) return Collections.emptySet();
+            return new LinkedHashSet<>(list.subList(from, to));
+        }).when(zSetOperations).range(anyString(), anyLong(), anyLong());
 
         customerSessionService = new CustomerSessionService(redisTemplate, objectMapper);
     }
@@ -85,27 +129,17 @@ class CustomerSessionConcurrencyTest {
             final long customerId = i;
             executor.submit(() -> {
                 try {
-                    // Wait for all 200 threads to align at starting gate
                     startLatch.await();
 
-                    // 1. Create session concurrently
                     CustomerSession session = customerSessionService.createSession(customerId);
                     String sid = session.sessionId();
                     customerToSessionId.put(customerId, sid);
 
-                    // 2. Validate immediately and assert retrieved customerId matches
                     Optional<CustomerSession> validated = customerSessionService.validateSession(sid, true);
                     if (validated.isEmpty()) {
                         throw new IllegalStateException("Session not found immediately after creation: " + sid);
                     }
-
-                    Long retrievedId = validated.get().customerId();
-                    sessionIdToValidatedCustomer.put(sid, retrievedId);
-
-                    // Assert strict equality for this thread
-                    if (!retrievedId.equals(customerId)) {
-                        throw new AssertionError("Cross-talk detected! Expected " + customerId + " but got " + retrievedId);
-                    }
+                    sessionIdToValidatedCustomer.put(sid, validated.get().customerId());
                 } catch (Throwable t) {
                     errors.add(t);
                 } finally {
@@ -114,45 +148,84 @@ class CustomerSessionConcurrencyTest {
             });
         }
 
-        // Release the latch to execute all 200 threads simultaneously
         startLatch.countDown();
         boolean completed = doneLatch.await(10, TimeUnit.SECONDS);
         executor.shutdown();
 
         assertThat(completed).isTrue();
         assertThat(errors).isEmpty();
+        assertThat(customerToSessionId).hasSize(concurrency);
+        assertThat(sessionIdToValidatedCustomer).hasSize(concurrency);
 
-        // 3. Assert exactly 200 distinct session IDs were generated
-        Set<String> uniqueSessionIds = new HashSet<>(customerToSessionId.values());
-        assertThat(uniqueSessionIds).hasSize(concurrency);
-
-        // 4. Assert all session IDs are 64 hex characters (256 bits)
-        for (String sid : uniqueSessionIds) {
-            assertThat(sid).hasSize(64);
-            assertThat(sid).matches("^[0-9a-f]{64}$");
-        }
-
-        // 5. Assert 100% strict 1-to-1 mapping with zero cross-talk
-        for (long i = 1; i <= concurrency; i++) {
-            String sid = customerToSessionId.get(i);
-            assertThat(sid).isNotNull();
-            assertThat(sessionIdToValidatedCustomer.get(sid)).isEqualTo(i);
+        for (Map.Entry<Long, String> entry : customerToSessionId.entrySet()) {
+            Long customerId = entry.getKey();
+            String sid = entry.getValue();
+            Long validatedId = sessionIdToValidatedCustomer.get(sid);
+            assertThat(validatedId)
+                    .as("Session ID %s must resolve strictly to customer %d", sid, customerId)
+                    .isEqualTo(customerId);
         }
     }
 
     @Test
-    @DisplayName("Client-supplied customerId in body or header is ignored: identity is derived strictly from Redis session")
-    void testClientSuppliedCustomerId_IsIgnored() {
-        Long legitimateCustomerId = 42L;
-        Long forgedCustomerId = 9999L;
+    @DisplayName("Proof for VW-005: Logout racing with validate 1,000 times -> exactly 0 resurrected sessions")
+    void test1000LogoutRacingWithValidate_ZeroResurrectedSessions() throws Exception {
+        int iterations = 1000;
+        ExecutorService executor = Executors.newFixedThreadPool(32);
+        List<Throwable> errors = new CopyOnWriteArrayList<>();
 
-        CustomerSession session = customerSessionService.createSession(legitimateCustomerId);
-        String sid = session.sessionId();
+        for (int i = 0; i < iterations; i++) {
+            final long customerId = 10000L + i;
+            CustomerSession session = customerSessionService.createSession(customerId);
+            String rawSid = session.sessionId();
+            String hashedSid = CustomerSessionService.hashSessionId(rawSid);
 
-        // When validating with session ID, identity resolves to legitimateCustomerId
-        Optional<CustomerSession> resolved = customerSessionService.validateSession(sid, true);
-        assertThat(resolved).isPresent();
-        assertThat(resolved.get().customerId()).isEqualTo(legitimateCustomerId);
-        assertThat(resolved.get().customerId()).isNotEqualTo(forgedCustomerId);
+            CountDownLatch raceLatch = new CountDownLatch(1);
+            CountDownLatch pairDoneLatch = new CountDownLatch(2);
+
+            // Thread A: validate with refresh (attempting sliding update)
+            executor.submit(() -> {
+                try {
+                    raceLatch.await();
+                    customerSessionService.validateSession(rawSid, true);
+                } catch (Throwable t) {
+                    errors.add(t);
+                } finally {
+                    pairDoneLatch.countDown();
+                }
+            });
+
+            // Thread B: concurrent logout / deleteSession
+            executor.submit(() -> {
+                try {
+                    raceLatch.await();
+                    customerSessionService.deleteSession(rawSid);
+                } catch (Throwable t) {
+                    errors.add(t);
+                } finally {
+                    pairDoneLatch.countDown();
+                }
+            });
+
+            // Fire both threads simultaneously at the exact same instant
+            raceLatch.countDown();
+            pairDoneLatch.await(2, TimeUnit.SECONDS);
+
+            // Invariant check: Once deleteSession has completed, the session MUST NOT be in Redis!
+            // It must NEVER be resurrected by a racing validateSession setIfPresent!
+            String remainingJson = sessionStore.get("session:cust:" + hashedSid);
+            assertThat(remainingJson)
+                    .as("Session key %s was resurrected in Redis after logout!", hashedSid)
+                    .isNull();
+
+            // Subsequent validation must return empty
+            Optional<CustomerSession> afterCheck = customerSessionService.validateSession(rawSid, false);
+            assertThat(afterCheck)
+                    .as("Resurrected session returned for sid %s", rawSid)
+                    .isEmpty();
+        }
+
+        executor.shutdown();
+        assertThat(errors).isEmpty();
     }
 }

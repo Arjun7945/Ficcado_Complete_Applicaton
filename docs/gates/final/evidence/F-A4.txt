@@ -1,0 +1,81 @@
+[2026-11-22T17:26:40.520Z] COMMAND: node scripts/final/f-a4.mjs
+[2026-11-22T17:26:40.522Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:26:40.522Z] GIT_STATUS_COUNT: 239
+[2026-11-22T17:26:40.522Z] START_TIME: 2026-11-22T17:26:40.362Z
+[2026-11-22T17:26:40.522Z] CHECK_ID: F-A4 - Git Hygiene & Ignore Files
+[2026-11-22T17:26:40.522Z] ======================================================================
+[2026-11-22T17:26:40.522Z] Checking .gitignore and .dockerignore across repository contexts...
+[2026-11-22T17:26:40.523Z] [ASSERT] Ignore file .gitignore exists -> PASS
+[2026-11-22T17:26:40.523Z] [ASSERT] Ignore file .dockerignore exists -> PASS
+[2026-11-22T17:26:40.523Z] [ASSERT] Ignore file infra/.gitignore exists -> PASS
+[2026-11-22T17:26:40.523Z] [ASSERT] Ignore file infra/.dockerignore exists -> PASS
+[2026-11-22T17:26:40.523Z] [ASSERT] Ignore file gateway/.dockerignore exists -> PASS
+[2026-11-22T17:26:40.524Z] [ASSERT] Ignore file crm/backend/ficcado_crm_backend/.dockerignore exists -> PASS
+[2026-11-22T17:26:40.524Z] [ASSERT] Ignore file crm/ficcado_crm_app/.dockerignore exists -> PASS
+[2026-11-22T17:26:40.524Z] [ASSERT] Ignore file payment/backend/ficcado_payment_gateway_data/.dockerignore exists -> PASS
+[2026-11-22T17:26:40.524Z] [ASSERT] Ignore file website/backend/ficcado_website_data/.dockerignore exists -> PASS
+[2026-11-22T17:26:40.524Z] [ASSERT] Ignore file website/frontend/.dockerignore exists -> PASS
+[2026-11-22T17:26:40.524Z] 
+--- Checking representative ignore paths via git check-ignore ---
+[2026-11-22T17:26:40.586Z] [IGNORE] .env -> MATCH: .gitignore:15:*.env	.env
+[2026-11-22T17:26:40.649Z] [IGNORE] .env.local -> MATCH: .gitignore:13:.env*	.env.local
+[2026-11-22T17:26:40.711Z] [IGNORE] .env.production -> MATCH: .gitignore:13:.env*	.env.production
+[2026-11-22T17:26:40.772Z] [IGNORE] .env.production.generated -> MATCH: .gitignore:16:.env.production.generated	.env.production.generated
+[2026-11-22T17:26:40.837Z] [IGNORE] infra/.env -> MATCH: infra/.gitignore:4:*.env	infra/.env
+[2026-11-22T17:26:40.901Z] [IGNORE] infra/env/crm.env -> MATCH: infra/.gitignore:4:*.env	infra/env/crm.env
+[2026-11-22T17:26:40.964Z] [IGNORE] infra/env/generated/crm.env -> MATCH: infra/.gitignore:5:generated/	infra/env/generated/crm.env
+[2026-11-22T17:26:41.026Z] [IGNORE] crm/backend/ficcado_crm_backend/target/foo.jar -> MATCH: crm/backend/ficcado_crm_backend/.gitignore:2:target/	crm/backend/ficcado_crm_backend/target/foo.jar
+[2026-11-22T17:26:41.104Z] [IGNORE] website/frontend/node_modules/bar.js -> MATCH: website/frontend/.gitignore:4:/node_modules	website/frontend/node_modules/bar.js
+[2026-11-22T17:26:41.180Z] [IGNORE] website/frontend/.next/build.js -> MATCH: website/frontend/.gitignore:19:/.next/	website/frontend/.next/build.js
+[2026-11-22T17:26:41.242Z] [IGNORE] crm_run.log -> MATCH: .gitignore:39:crm_*.log	crm_run.log
+[2026-11-22T17:26:41.306Z] [IGNORE] scratch/test.js -> MATCH: .gitignore:45:scratch/	scratch/test.js
+[2026-11-22T17:26:41.369Z] [IGNORE] .DS_Store -> MATCH: .gitignore:2:.DS_Store	.DS_Store
+[2026-11-22T17:26:41.434Z] [IGNORE] Thumbs.db -> MATCH: .gitignore:3:Thumbs.db	Thumbs.db
+[2026-11-22T17:26:41.434Z] 
+--- Git status -s summary ---
+[2026-11-22T17:26:41.518Z] Uncommitted changes count: 239
+[2026-11-22T17:26:41.518Z] Representative status lines:
+ M .gitignore
+ D AGENT_ANSWERS.md
+ D AGENT_QUESTIONS.md
+ D PHASE_REPORT.md
+ D Part2.md
+ D Part3.md
+ D Part4CRM.md
+ D Part4WEBSITE.md
+ D agentanswer.md
+ D correctionOnDecision.md
+ M crm/backend/ficcado_crm_backend/src/main/java/com/aps/ficcado_crm_backend/config/CacheConfig.java
+ M crm/backend/ficcado_crm_backend/src/main/java/com/aps/ficcado_crm_backend/config/SecurityPropertiesValidator.java
+ M crm/backend/ficcado_crm_backend/src/main/java/com/aps/ficcado_crm_backend/controller/CustomerAuthController.java
+ M crm/backend/ficcado_crm_backend/src/main/java/com/aps/ficcado_crm_backend/controller/InternalCustomerController.java
+ M crm/backend/ficcado_crm_backend/src/main/java/com/aps/ficcado_crm_backend/controller/InternalOrderController.java
+[2026-11-22T17:26:41.518Z] 
+--- Git history secret scan (read-only observation for owner) ---
+[2026-11-22T17:26:41.584Z] Recent 20 commits examined for secret patterns in commit messages:
+0065039 fix(auth): centralized persistent session manager, gateway auth forwarding, and checkout address save resilience
+88f2daf fix(account): harmonize session persistence across frontend, fix input icon-text spacing, and align profile color tokens
+8292da0 P4W-6: Final verification, regression testing, and Gate B sign-off report
+9b8c70c P4W-5: Standardize website design tokens and WCAG contrast
+b11eb9b P4W-4: Dynamic About dropdown label
+bca8f29 P4W-3: Rebuild sign-in modal, password-only auth, forgot-password flow
+c66681b P4W-2: 1-hour sliding session and persistence
+6bdb4b0 P4W-1: Reset Compose databases and Redis with AOF persistence
+e090948 P4C-3: Add test checklist runbooks and Part 4 CRM report
+93cf783 P4C-2: Implement centered customer detail modal and directory pagination
+7da5522 P4C-1: Fix item version optimistic locking and child collections update
+52a8ed6 docs: finalize Part 3 implementation report with P3-5, P3-6, and post-p3 fixes
+280e541 fix: set session cookie on otp verify, add gateway 401 cors error page, handle session expiry in checkout and account, remove temporary test scripts
+8f5ce52 fix: resolve CRM items lazy initialization error and customer checkout/profile address handling
+7b150cc P3-6: migrate crm middleware to proxy convention and format api error logs
+82f1476 P3-5: responsive header refactor, custom print rename, and about dropdown hover bridge
+98062ad P3-4: support data-url images in product modal
+be3ea61 P3-3: normalize customer registration phone format
+ea7dc7b P3-2: fix customer session state retention and 401 entry point
+b318af1 P3-1: fix gateway ipv6 upstream resolution
+[2026-11-22T17:26:41.584Z] OBSERVATION: Git history inspection completed. Owner must rotate any historical credentials prior to production deployment.
+[2026-11-22T17:26:41.584Z] [ASSERT] Git hygiene & ignore verification completed -> PASS
+[2026-11-22T17:26:41.584Z] ======================================================================
+[2026-11-22T17:26:41.584Z] END_TIME: 2026-11-22T17:26:41.584Z
+[2026-11-22T17:26:41.584Z] DURATION_MS: 1222
+[2026-11-22T17:26:41.584Z] FINAL_VERDICT: PASS

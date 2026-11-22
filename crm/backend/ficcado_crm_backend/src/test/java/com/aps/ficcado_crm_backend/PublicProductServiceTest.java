@@ -2,13 +2,11 @@ package com.aps.ficcado_crm_backend;
 
 import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicCategoryResponse;
 import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicProductResponse;
-import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicReviewResponse;
 import com.aps.ficcado_crm_backend.entity.*;
 import com.aps.ficcado_crm_backend.entity.enums.ItemStatus;
 import com.aps.ficcado_crm_backend.repository.InventoryRepository;
 import com.aps.ficcado_crm_backend.repository.ItemRepository;
 import com.aps.ficcado_crm_backend.service.PublicProductService;
-import com.aps.ficcado_crm_backend.service.ReviewService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,9 +32,6 @@ class PublicProductServiceTest {
 
     @Mock
     private InventoryRepository inventoryRepository;
-
-    @Mock
-    private ReviewService reviewService;
 
     @InjectMocks
     private PublicProductService publicProductService;
@@ -80,11 +75,9 @@ class PublicProductServiceTest {
     @DisplayName("getAllPublicProducts should sanitize and redact costPrice and supplier details")
     void getAllPublicProducts_sanitizesSensitiveFields() {
         when(itemRepository.findActiveItemsWithSizes()).thenReturn(List.of(item1, item2));
-        when(inventoryRepository.findByItemId(1L)).thenReturn(List.of(
+        when(inventoryRepository.findByItemIdIn(anyList())).thenReturn(List.of(
                 Inventory.builder().id(100L).item(item1).size("M").totalQuantity(5).build(),
-                Inventory.builder().id(101L).item(item1).size("L").totalQuantity(0).build()
-        ));
-        when(inventoryRepository.findByItemId(2L)).thenReturn(List.of(
+                Inventory.builder().id(101L).item(item1).size("L").totalQuantity(0).build(),
                 Inventory.builder().id(102L).item(item2).size("M").totalQuantity(0).build()
         ));
 
@@ -104,16 +97,18 @@ class PublicProductServiceTest {
         // Verify class does NOT contain any cost price getter
         assertThat(PublicProductResponse.class.getDeclaredMethods())
                 .noneMatch(m -> m.getName().toLowerCase().contains("cost"));
+
+        // Verify batch query was used instead of N+1 individual queries (VW-023)
+        verify(inventoryRepository, times(1)).findByItemIdIn(anyList());
+        verify(inventoryRepository, never()).findByItemId(anyLong());
     }
 
     @Test
     @DisplayName("getAllPublicProducts with out of stock filter excludes out of stock items")
     void getAllPublicProducts_filtersOutOfStock() {
         when(itemRepository.findActiveItemsWithSizes()).thenReturn(List.of(item1, item2));
-        when(inventoryRepository.findByItemId(1L)).thenReturn(List.of(
-                Inventory.builder().id(100L).item(item1).size("M").totalQuantity(3).build()
-        ));
-        when(inventoryRepository.findByItemId(2L)).thenReturn(List.of(
+        when(inventoryRepository.findByItemIdIn(anyList())).thenReturn(List.of(
+                Inventory.builder().id(100L).item(item1).size("M").totalQuantity(3).build(),
                 Inventory.builder().id(102L).item(item2).size("M").totalQuantity(0).build()
         ));
 
@@ -149,42 +144,5 @@ class PublicProductServiceTest {
                 .findFirst().orElseThrow();
         assertThat(tshirts.productCount()).isEqualTo(2L);
         assertThat(tshirts.status()).isEqualTo("live");
-    }
-
-    @Test
-    @DisplayName("getPublicReviewsForItem returns anonymized customer reviews")
-    void getPublicReviewsForItem_anonymizesReviews() {
-        Customer customer = Customer.builder()
-                .id(50L)
-                .customerName("Jane Doe")
-                .emailId("jane@example.com")
-                .build();
-
-        SaleLineItem lineItem = SaleLineItem.builder()
-                .id(200L)
-                .size("M")
-                .build();
-
-        Review review = Review.builder()
-                .id(300L)
-                .item(item1)
-                .customer(customer)
-                .saleLineItem(lineItem)
-                .starRating(5)
-                .comment("Excellent quality!")
-                .submittedAt(Instant.now())
-                .build();
-
-        when(reviewService.getReviewsForItem(1L)).thenReturn(List.of(review));
-
-        List<PublicReviewResponse> reviews = publicProductService.getPublicReviewsForItem(1L);
-
-        assertThat(reviews).hasSize(1);
-        PublicReviewResponse r = reviews.get(0);
-        assertThat(r.author()).isEqualTo("Jane D.");
-        assertThat(r.rating()).isEqualTo(5);
-        assertThat(r.comment()).isEqualTo("Excellent quality!");
-        assertThat(r.sizeBought()).isEqualTo("M");
-        assertThat(r.verified()).isTrue();
     }
 }

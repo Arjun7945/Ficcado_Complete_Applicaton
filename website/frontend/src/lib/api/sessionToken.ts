@@ -13,51 +13,36 @@ const TOKEN_STORAGE_KEY = 'ficcado_customer_token';
 const PROFILE_STORAGE_KEY = 'ficcado_customer_profile';
 const SESSION_USER_ID_KEY = 'ficcado_customer_user_id';
 
-let memoryToken: string | null = null;
 let memoryProfile: CachedCustomerProfile | null = null;
 
 /**
- * Retrieves the currently active customer session token.
- * Checks fast memory first, then hydrates from localStorage.
+ * VW-028: Session management strictly uses ambient HttpOnly cookies.
+ * JWT tokens are never stored in localStorage, sessionStorage, or client memory.
+ * getCustomerToken() permanently returns null.
  */
 export function getCustomerToken(): string | null {
-  if (memoryToken) {
-    return memoryToken;
-  }
+  // Purge any legacy token if present in localStorage
   if (typeof window !== 'undefined') {
     try {
-      const stored = window.localStorage.getItem(TOKEN_STORAGE_KEY);
-      if (stored && stored.trim()) {
-        memoryToken = stored.trim();
-        return memoryToken;
-      }
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
     } catch {
-      // Storage restricted or disabled (e.g. strict sandbox / incognito)
+      // Ignored
     }
   }
   return null;
 }
 
 /**
- * Stores or updates the active customer session token.
- * Updates both fast in-memory reference and localStorage.
+ * VW-028: No-op. Tokens are never stored in client memory or localStorage.
  */
-export function setCustomerToken(token: string | null | undefined): void {
-  if (token && typeof token === 'string' && token.trim()) {
-    const cleanToken = token.trim();
-    memoryToken = cleanToken;
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(TOKEN_STORAGE_KEY, cleanToken);
-        window.dispatchEvent(
-          new CustomEvent('ficcado-session-change', { detail: { type: 'TOKEN_SET', token: cleanToken } })
-        );
-      } catch {
-        // Ignored
-      }
+export function setCustomerToken(_token?: string | null): void {
+  void _token;
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    } catch {
+      // Ignored
     }
-  } else {
-    clearCustomerToken();
   }
 }
 
@@ -73,9 +58,19 @@ export function getCachedCustomer(): CachedCustomerProfile | null {
     try {
       const stored = window.localStorage.getItem(PROFILE_STORAGE_KEY);
       if (stored && stored.trim()) {
-        const parsed = JSON.parse(stored) as CachedCustomerProfile;
+        const parsed = JSON.parse(stored) as Record<string, unknown>;
         if (parsed && typeof parsed === 'object' && typeof parsed.id === 'number') {
-          memoryProfile = parsed;
+          const firstName = typeof parsed.firstName === 'string' ? parsed.firstName : '';
+          memoryProfile = {
+            id: parsed.id,
+            name: firstName,
+            email: '',
+            phone: '',
+            emailVerified: false,
+            phoneVerified: false,
+            totalOrders: 0,
+            addresses: [],
+          } as CachedCustomerProfile;
           return memoryProfile;
         }
       }
@@ -99,7 +94,12 @@ export function setCachedCustomer(profile: CachedCustomerProfile | null | undefi
           // New user logging in: purge old user artifacts to prevent cross-account contamination
           purgeUserSpecificCache();
         }
-        window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+        // BN7 C13: Store strictly { id, firstName } in localStorage (zero email, phone, or addresses)
+        const profileRecord = profile as unknown as Record<string, unknown>;
+        const rawName = (typeof profileRecord.firstName === 'string' ? profileRecord.firstName : '') || profile.name || '';
+        const firstName = rawName.trim().split(/\s+/)[0] || '';
+        const sanitized = { id: profile.id, firstName };
+        window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(sanitized));
         window.localStorage.setItem(SESSION_USER_ID_KEY, String(profile.id));
       } catch {
         // Ignored
@@ -148,7 +148,6 @@ function purgeUserSpecificCache(): void {
  * Clears the customer session token and cached profile upon logout or session invalidation.
  */
 export function clearCustomerSession(): void {
-  memoryToken = null;
   memoryProfile = null;
   if (typeof window !== 'undefined') {
     try {

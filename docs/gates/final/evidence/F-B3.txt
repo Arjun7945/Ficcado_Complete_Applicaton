@@ -1,0 +1,21 @@
+[2026-11-22T17:31:08.430Z] COMMAND: node scripts/final/f-b3.mjs
+[2026-11-22T17:31:08.432Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:31:08.432Z] GIT_STATUS_COUNT: 242
+[2026-11-22T17:31:08.433Z] START_TIME: 2026-11-22T17:31:08.275Z
+[2026-11-22T17:31:08.433Z] CHECK_ID: F-B3 - Global .env.example Validation
+[2026-11-22T17:31:08.433Z] ======================================================================
+[2026-11-22T17:31:08.433Z] Validating global template /.env.example per §B3 specification...
+[2026-11-22T17:31:08.433Z] [ASSERT] /.env.example exists -> PASS
+[2026-11-22T17:31:08.433Z] Total valid KEY=value variables found: 119
+[2026-11-22T17:31:08.433Z] [ASSERT] All variable lines adhere to pure KEY=value syntax (errors: 0) -> PASS
+[2026-11-22T17:31:08.433Z] [ASSERT] Template contains full system scope (keys: 119) -> PASS
+[2026-11-22T17:31:08.433Z] [ASSERT] Header contains HOW TO USE section -> PASS
+[2026-11-22T17:31:08.433Z] [ASSERT] Header contains SECRETS guidance -> PASS
+[2026-11-22T17:31:08.433Z] [ASSERT] Header contains OWNER-REQUIRED ACTION -> PASS
+[2026-11-22T17:31:08.433Z] [ASSERT] Contains Razorpay live configuration -> PASS
+[2026-11-22T17:31:08.433Z] [ASSERT] Contains Cloudflare R2 configuration -> PASS
+[2026-11-22T17:31:08.433Z] [ASSERT] Global template contains 0 real secrets -> PASS
+[2026-11-22T17:31:08.433Z] ======================================================================
+[2026-11-22T17:31:08.433Z] END_TIME: 2026-11-22T17:31:08.433Z
+[2026-11-22T17:31:08.434Z] DURATION_MS: 158
+[2026-11-22T17:31:08.434Z] FINAL_VERDICT: PASS

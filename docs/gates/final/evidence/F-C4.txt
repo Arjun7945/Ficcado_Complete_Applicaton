@@ -1,0 +1,35 @@
+[2026-11-22T17:53:00.993Z] COMMAND: node scripts/final/f-c4.mjs
+[2026-11-22T17:53:00.995Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:53:00.995Z] GIT_STATUS_COUNT: 278
+[2026-11-22T17:53:00.995Z] START_TIME: 2026-11-22T17:53:00.826Z
+[2026-11-22T17:53:00.996Z] CHECK_ID: F-C4 - Brand spelling, debug logging, and formatting consistency
+[2026-11-22T17:53:00.996Z] ======================================================================
+[2026-11-22T17:53:00.996Z] Evaluating consistency passes per §C4 & F-C4...
+[2026-11-22T17:53:00.996Z] 
+--- 1. Executing website/frontend/scripts/check-brand.mjs ---
+[2026-11-22T17:53:01.069Z] ====================================================
+🔍 Brand Spelling Audit (Ficcado Enforcement)
+====================================================
+✓ Zero forbidden brand spellings found in src/ and public/.
+✓ Brand spelling is strictly "Ficcado" and prefix is "FIC-".
+====================================================
+[2026-11-22T17:53:01.069Z] [ASSERT] website/frontend/scripts/check-brand.mjs passed -> PASS
+[2026-11-22T17:53:01.069Z] 
+--- 2. Repo-wide Brand Spelling Scan ---
+[2026-11-22T17:53:01.268Z] [ASSERT] Repo-wide brand spelling scan (violations: 0) -> PASS
+[2026-11-22T17:53:01.268Z] 
+--- 3. Verifying No Debug Logging in Frontend Production Code ---
+[2026-11-22T17:53:01.287Z] [ASSERT] Zero console.log in frontend src/ (found: 0) -> PASS
+[2026-11-22T17:53:01.287Z] 
+--- 4. Verifying No System.out.println in Backend Production Code ---
+[2026-11-22T17:53:01.336Z] [ASSERT] Zero System.out.println in backend src/main/java (found: 0) -> PASS
+[2026-11-22T17:53:01.336Z] 
+--- 5. Checking .editorconfig Consistency ---
+[2026-11-22T17:53:01.336Z] [ASSERT] .editorconfig exists at repository root -> PASS
+[2026-11-22T17:53:01.336Z] [ASSERT] .editorconfig declares root = true -> PASS
+[2026-11-22T17:53:01.336Z] [ASSERT] .editorconfig configures Java formatting -> PASS
+[2026-11-22T17:53:01.336Z] [ASSERT] .editorconfig configures 2-space standard indent -> PASS
+[2026-11-22T17:53:01.336Z] ======================================================================
+[2026-11-22T17:53:01.336Z] END_TIME: 2026-11-22T17:53:01.336Z
+[2026-11-22T17:53:01.336Z] DURATION_MS: 510
+[2026-11-22T17:53:01.336Z] FINAL_VERDICT: PASS

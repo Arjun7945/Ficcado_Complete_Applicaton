@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
  */
 public class PiiMaskingConverter extends CompositeConverter<ILoggingEvent> {
 
-    // 1. Email pattern: e.g. arjun7945@gmail.com -> ar***@gmail.com
+    // 1. Email pattern: e.g. customer@gmail.com -> cu***@gmail.com
     private static final Pattern EMAIL_PATTERN = Pattern.compile(
             "\\b([a-zA-Z0-9_.+-]{1,2})[a-zA-Z0-9_.+-]*(@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+)\\b"
     );
@@ -113,7 +113,7 @@ public class PiiMaskingConverter extends CompositeConverter<ILoggingEvent> {
             result = RAZORPAY_SECRET_PATTERN.matcher(result).replaceAll("$1[REDACTED_SECRET]");
         }
 
-        // 7. Mask Emails: arjun7945@gmail.com -> ar***@gmail.com
+        // 7. Mask Emails: customer@gmail.com -> cu***@gmail.com
         if (result.contains("@")) {
             result = EMAIL_PATTERN.matcher(result).replaceAll("$1***$2");
         }

@@ -16,7 +16,10 @@ export async function POST(request: Request) {
     });
 
     return Response.json({ success: true, message: 'Password changed successfully', admin: updated });
-  } catch (err: any) {
-    return Response.json({ error: err.message || "Couldn't change password." }, { status: 500 });
+  } catch (err: unknown) {
+    const error = err as Error;
+    return Response.json({ error: error.message || "Couldn't change password." }, { status: 500 });
   }
 }
+
+export { POST as PUT };

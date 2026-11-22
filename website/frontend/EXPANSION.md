@@ -1,4 +1,4 @@
-# Fikado Team — Documentation Pointers
+# Ficcado Team — Documentation Pointers
  
 Please see the root documentation files:
 - [EXPANSION.md](../EXPANSION.md)

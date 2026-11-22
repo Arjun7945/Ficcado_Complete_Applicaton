@@ -113,8 +113,6 @@ export function HomeView({ initialProducts, catalogError }: HomeViewProps) {
       list = [...list].sort((a, b) => a.price - b.price);
     } else if (sortParam === 'price-desc') {
       list = [...list].sort((a, b) => b.price - a.price);
-    } else if (sortParam === 'rating') {
-      list = [...list].sort((a, b) => b.rating - a.rating);
     }
 
     return list;

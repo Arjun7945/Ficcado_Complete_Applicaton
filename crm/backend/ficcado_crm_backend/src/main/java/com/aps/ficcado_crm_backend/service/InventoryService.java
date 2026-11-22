@@ -32,6 +32,7 @@ public class InventoryService {
     private final InventoryHistoryRepository inventoryHistoryRepository;
     private final ItemRepository itemRepository;
     private final ActivityLogService activityLogService;
+    private final PublicProductService publicProductService;
 
     // ── Stock deduction ──────────────────────────────────────────────────────
 
@@ -60,6 +61,7 @@ public class InventoryService {
 
         inv.setTotalQuantity(inv.getTotalQuantity() - qty);
         inventoryRepository.save(inv);
+        publicProductService.evictProductCache(itemId);
 
         logInventoryHistory(inv.getItem().getId(), inv.getItem().getItemName(), size,
                 -qty, "INVENTORY", null,
@@ -117,6 +119,7 @@ public class InventoryService {
                             "Inventory record not found for item %d, size %s".formatted(itemId, size)));
             inv.setTotalQuantity(inv.getTotalQuantity() + qty);
             inventoryRepository.save(inv);
+            publicProductService.evictProductCache(itemId);
 
             logInventoryHistory(itemId, inv.getItem().getItemName(), size,
                     +qty, "INVENTORY", null, transactionType,
@@ -185,6 +188,7 @@ public class InventoryService {
         inv.setUpdatedByAdmin(admin);
 
         Inventory saved = inventoryRepository.save(inv);
+        publicProductService.evictProductCache(targetItem.getId());
         activityLogService.log(admin, "SAVE", "INVENTORY", "inventory",
                 saved.getId().toString(),
                 "Inventory saved: " + item.getItemName() + " size " + sizeVal
@@ -208,6 +212,7 @@ public class InventoryService {
             inv.setTotalQuantity(targetQuantity);
             inv.setUpdatedByAdmin(admin);
             Inventory saved = inventoryRepository.save(inv);
+            publicProductService.evictProductCache(inv.getItem().getId());
 
             String message = buildAdjustMessage(inv.getItem().getItemName(), inv.getSize(), oldQty, targetQuantity, reason);
 

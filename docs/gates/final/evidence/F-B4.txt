@@ -1,0 +1,51 @@
+[2026-11-22T17:31:59.293Z] COMMAND: node scripts/final/f-b4.mjs
+[2026-11-22T17:31:59.296Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:31:59.296Z] GIT_STATUS_COUNT: 242
+[2026-11-22T17:31:59.296Z] START_TIME: 2026-11-22T17:31:59.112Z
+[2026-11-22T17:31:59.296Z] CHECK_ID: F-B4 - Local Secret Generator Validation
+[2026-11-22T17:31:59.296Z] ======================================================================
+[2026-11-22T17:31:59.296Z] Testing local secret generator scripts (.sh and .ps1)...
+[2026-11-22T17:31:59.296Z] [ASSERT] scripts/generate-env.sh exists -> PASS
+[2026-11-22T17:31:59.297Z] [ASSERT] scripts/generate-env.ps1 exists -> PASS
+[2026-11-22T17:31:59.297Z] 
+--- Executing scripts/generate-env.ps1 -Force ---
+[2026-11-22T17:31:59.903Z] Generator output:
+====================================================
+ Ficcado Production Secret Generator (Windows)
+====================================================
+✓ Generated cryptographic entropy for DB, Redis, RabbitMQ, JWT, and Gateway.
+✓ Global production environment written to: E:\A FICCADO Full App\Ficcado_Complete_Applicaton\.env.production.generated
+  - Generated E:\A FICCADO Full App\Ficcado_Complete_Applicaton\infra\env\generated\infra.env
+  - Generated E:\A FICCADO Full App\Ficcado_Complete_Applicaton\infra\env\generated\website-frontend.env
+  - Generated E:\A FICCADO Full App\Ficcado_Complete_Applicaton\infra\env\generated\gateway.env
+  - Generated E:\A FICCADO Full App\Ficcado_Complete_Applicaton\infra\env\generated\payment-gateway.env
+  - Generated E:\A FICCADO Full App\Ficcado_Complete_Applicaton\infra\env\generated\crm-frontend.env
+  - Generated E:\A FICCADO Full App\Ficcado_Complete_Applicaton\infra\env\generated\website-data.env
+  - Generated E:\A FICCADO Full App\Ficcado_Complete_Applicaton\infra\env\generated\crm.env
+====================================================
+SUCCESS: Generated production files.
+REMINDER: Store these files in your secret vault or password manager.
+Fill the <<FILL_ME>> third-party credentials before starting services.
+====================================================
+[2026-11-22T17:31:59.903Z] [ASSERT] Console does not leak placeholders -> PASS
+[2026-11-22T17:31:59.903Z] [ASSERT] Console does not leak raw secret hex strings -> PASS
+[2026-11-22T17:31:59.903Z] [ASSERT] .env.production.generated created -> PASS
+[2026-11-22T17:31:59.970Z] [ASSERT] .env.production.generated is git-ignored -> PASS
+[2026-11-22T17:31:59.970Z] Generated DB_PASSWORD length: 48
+[2026-11-22T17:31:59.970Z] [ASSERT] DB_PASSWORD >= 32 chars -> PASS
+[2026-11-22T17:31:59.970Z] Generated JWT_SECRET length: 64
+[2026-11-22T17:31:59.970Z] [ASSERT] JWT_SECRET >= 64 chars -> PASS
+[2026-11-22T17:31:59.970Z] Generated GATEWAY_SHARED_SECRET length: 64
+[2026-11-22T17:31:59.970Z] [ASSERT] GATEWAY_SHARED_SECRET >= 48 chars -> PASS
+[2026-11-22T17:31:59.970Z] [ASSERT] Razorpay Key ID left as <<FILL_ME>> -> PASS
+[2026-11-22T17:31:59.970Z] [ASSERT] Razorpay Key Secret left as <<FILL_ME>> -> PASS
+[2026-11-22T17:31:59.970Z] [ASSERT] R2 Account ID left as <<FILL_ME>> -> PASS
+[2026-11-22T17:31:59.970Z] 
+--- Testing refusal to overwrite without -Force ---
+[2026-11-22T17:32:00.466Z] Refusal verified with exit code: 1
+[2026-11-22T17:32:00.466Z] [ASSERT] Refuses to overwrite without -Force -> PASS
+[2026-11-22T17:32:00.466Z] [ASSERT] Local secret generator validated -> PASS
+[2026-11-22T17:32:00.467Z] ======================================================================
+[2026-11-22T17:32:00.467Z] END_TIME: 2026-11-22T17:32:00.467Z
+[2026-11-22T17:32:00.467Z] DURATION_MS: 1355
+[2026-11-22T17:32:00.467Z] FINAL_VERDICT: PASS

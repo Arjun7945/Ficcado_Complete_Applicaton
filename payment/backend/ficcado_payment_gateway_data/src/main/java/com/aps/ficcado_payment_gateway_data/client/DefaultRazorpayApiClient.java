@@ -37,7 +37,7 @@ public class DefaultRazorpayApiClient implements RazorpayApiClient {
             @Value("${app.razorpay.base-url:https://api.razorpay.com/v1}") String baseUrl,
             @Value("${app.reconciliation.circuit-breaker.failure-threshold:5}") int failureThreshold,
             @Value("${app.reconciliation.circuit-breaker.open-duration-ms:30000}") long openDurationMs,
-            @Value("${app.razorpay.connect-timeout-ms:5000}") int connectTimeoutMs,
+            @Value("${app.razorpay.connect-timeout-ms:2000}") int connectTimeoutMs,
             @Value("${app.razorpay.read-timeout-ms:5000}") int readTimeoutMs,
             ObjectMapper objectMapper
     ) {

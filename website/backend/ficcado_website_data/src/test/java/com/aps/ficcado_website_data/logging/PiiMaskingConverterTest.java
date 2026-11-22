@@ -10,9 +10,9 @@ class PiiMaskingConverterTest {
     @Test
     @DisplayName("Email addresses are masked preserving first 2 chars and full domain")
     void masksEmails() {
-        String input = "Enquiry received from customer@ficcado.in and arjun7945@gmail.com";
+        String input = "Enquiry received from customer@ficcado.in and customer7945@gmail.com";
         String masked = PiiMaskingConverter.mask(input);
-        assertThat(masked).isEqualTo("Enquiry received from cu***@ficcado.in and ar***@gmail.com");
+        assertThat(masked).isEqualTo("Enquiry received from cu***@ficcado.in and cu***@gmail.com");
     }
 
     @Test

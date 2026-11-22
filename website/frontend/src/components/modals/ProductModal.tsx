@@ -13,7 +13,6 @@ import { useModal, getProductModalPayload } from '@/context/ModalContext';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useToast } from '@/context/ToastContext';
-import { RatingStars } from '@/components/ui/RatingStars';
 import { getItemImages, PLACEHOLDER_IMAGE } from '@/lib/itemImages';
 import { isCategoryLive } from '@/config/categories';
 import { getSiteUrl } from '@/lib/siteUrl';
@@ -128,21 +127,6 @@ function ProductModalDialog({ product }: { product: Product }) {
       },
     },
   };
-
-  if (
-    typeof product.rating === 'number' &&
-    product.rating > 0 &&
-    typeof product.reviews === 'number' &&
-    product.reviews > 0
-  ) {
-    productJsonLd.aggregateRating = {
-      '@type': 'AggregateRating',
-      ratingValue: String(product.rating),
-      reviewCount: String(product.reviews),
-      bestRating: '5',
-      worstRating: '1',
-    };
-  }
 
   return (
     <>
@@ -287,16 +271,6 @@ function ProductModalDialog({ product }: { product: Product }) {
                   ₹{product.price.toLocaleString('en-IN')}
                 </span>
               </div>
-
-              {/* Rating row: only shown when real verified ratings exist */}
-              {product.rating > 0 && product.reviews > 0 && (
-                <div className="inline-flex items-center gap-2">
-                  <RatingStars rating={product.rating} size={15} />
-                  <span className="text-xs md:text-sm font-semibold" style={{ color: 'var(--text-muted)' }}>
-                    {product.rating} ({product.reviews} reviews)
-                  </span>
-                </div>
-              )}
 
               {/* Divider */}
               <div className="divider" />

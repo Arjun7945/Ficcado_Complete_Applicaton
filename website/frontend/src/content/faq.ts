@@ -91,11 +91,6 @@ export const FAQ_GROUPS: FAQGroup[] = [
     name: 'Privacy & Data Protection',
     description: 'How we respect your privacy, collect order details, and safeguard personal data.',
   },
-  {
-    id: 'reviews-ratings',
-    name: 'Reviews & Transparency',
-    description: 'Understanding product rating indicators and verified customer feedback.',
-  },
 ];
 
 export const FAQ_ITEMS: FAQItem[] = [
@@ -576,30 +571,5 @@ export const FAQ_ITEMS: FAQItem[] = [
     question: 'Can I request deletion of my contact information?',
     answer:
       'Yes, you can request complete deletion of your contact records at any time by emailing ficcado.clothing@gmail.com. Please review our full Privacy Policy (/privacy) for more details.',
-  },
-
-  // ---------------------------------------------------------------------------
-  // 14. Reviews & Transparency
-  // ---------------------------------------------------------------------------
-  {
-    id: 'what-do-the-ratings-mean',
-    group: 'reviews-ratings',
-    question: 'What do the star ratings on product cards represent?',
-    answer:
-      'Star ratings and review counts are maintained directly from Ficcado verified records. If a product does not have verified feedback recorded, the rating UI is hidden completely rather than showing an arbitrary default.',
-  },
-  {
-    id: 'can-i-leave-a-review-on-the-website',
-    group: 'reviews-ratings',
-    question: 'Can I leave a review directly on the website?',
-    answer:
-      'Website review submission is currently not hosted directly on the page. Customers can share feedback directly with our team on WhatsApp or via the Support page under "Quality Feedback".',
-  },
-  {
-    id: 'why-do-some-items-have-no-ratings',
-    group: 'reviews-ratings',
-    question: 'Why do some items show no star rating?',
-    answer:
-      'Under our transparency policy, we only display ratings when real verified feedback exists in our records. Newer drops without feedback do not display placeholder or mock ratings.',
   },
 ];

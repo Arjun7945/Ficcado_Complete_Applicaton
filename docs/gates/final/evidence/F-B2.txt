@@ -1,0 +1,44 @@
+[2026-11-22T17:30:28.940Z] COMMAND: node scripts/final/f-b2.mjs
+[2026-11-22T17:30:28.942Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:30:28.942Z] GIT_STATUS_COUNT: 241
+[2026-11-22T17:30:28.942Z] START_TIME: 2026-11-22T17:30:28.780Z
+[2026-11-22T17:30:28.942Z] CHECK_ID: F-B2 - Service Environment Templates Creation & Layout
+[2026-11-22T17:30:28.942Z] ======================================================================
+[2026-11-22T17:30:28.942Z] Validating service environment templates layout and content rules...
+[2026-11-22T17:30:28.943Z] [ASSERT] Template exists: infra/env/crm.env.example -> PASS
+[2026-11-22T17:30:28.943Z] [ASSERT] infra/env/crm.env.example has documentation comments -> PASS
+[2026-11-22T17:30:28.943Z] [ASSERT] infra/env/crm.env.example has REQUIRED/OPTIONAL tags -> PASS
+[2026-11-22T17:30:28.943Z] [ASSERT] infra/env/crm.env.example contains 0 real secret values -> PASS
+[2026-11-22T17:30:28.943Z] [ASSERT] Template exists: infra/env/website-data.env.example -> PASS
+[2026-11-22T17:30:28.943Z] [ASSERT] infra/env/website-data.env.example has documentation comments -> PASS
+[2026-11-22T17:30:28.943Z] [ASSERT] infra/env/website-data.env.example has REQUIRED/OPTIONAL tags -> PASS
+[2026-11-22T17:30:28.943Z] [ASSERT] infra/env/website-data.env.example contains 0 real secret values -> PASS
+[2026-11-22T17:30:28.943Z] [ASSERT] Template exists: infra/env/payment-gateway.env.example -> PASS
+[2026-11-22T17:30:28.944Z] [ASSERT] infra/env/payment-gateway.env.example has documentation comments -> PASS
+[2026-11-22T17:30:28.944Z] [ASSERT] infra/env/payment-gateway.env.example has REQUIRED/OPTIONAL tags -> PASS
+[2026-11-22T17:30:28.944Z] [ASSERT] infra/env/payment-gateway.env.example contains 0 real secret values -> PASS
+[2026-11-22T17:30:28.944Z] [ASSERT] Template exists: infra/env/gateway.env.example -> PASS
+[2026-11-22T17:30:28.944Z] [ASSERT] infra/env/gateway.env.example has documentation comments -> PASS
+[2026-11-22T17:30:28.944Z] [ASSERT] infra/env/gateway.env.example has REQUIRED/OPTIONAL tags -> PASS
+[2026-11-22T17:30:28.944Z] [ASSERT] infra/env/gateway.env.example contains 0 real secret values -> PASS
+[2026-11-22T17:30:28.944Z] [ASSERT] Template exists: infra/env/website-frontend.env.example -> PASS
+[2026-11-22T17:30:28.944Z] [ASSERT] infra/env/website-frontend.env.example has documentation comments -> PASS
+[2026-11-22T17:30:28.944Z] [ASSERT] infra/env/website-frontend.env.example has REQUIRED/OPTIONAL tags -> PASS
+[2026-11-22T17:30:28.944Z] [ASSERT] infra/env/website-frontend.env.example contains 0 real secret values -> PASS
+[2026-11-22T17:30:28.944Z] [ASSERT] Template exists: infra/env/crm-frontend.env.example -> PASS
+[2026-11-22T17:30:28.945Z] [ASSERT] infra/env/crm-frontend.env.example has documentation comments -> PASS
+[2026-11-22T17:30:28.945Z] [ASSERT] infra/env/crm-frontend.env.example has REQUIRED/OPTIONAL tags -> PASS
+[2026-11-22T17:30:28.945Z] [ASSERT] infra/env/crm-frontend.env.example contains 0 real secret values -> PASS
+[2026-11-22T17:30:28.945Z] [ASSERT] Template exists: infra/env/infra.env.example -> PASS
+[2026-11-22T17:30:28.945Z] [ASSERT] infra/env/infra.env.example has documentation comments -> PASS
+[2026-11-22T17:30:28.945Z] [ASSERT] infra/env/infra.env.example has REQUIRED/OPTIONAL tags -> PASS
+[2026-11-22T17:30:28.945Z] [ASSERT] infra/env/infra.env.example contains 0 real secret values -> PASS
+[2026-11-22T17:30:28.945Z] [ASSERT] Template exists: infra/README-env.md -> PASS
+[2026-11-22T17:30:28.945Z] [ASSERT] README-env.md contains GATEWAY_SHARED_SECRET -> PASS
+[2026-11-22T17:30:28.945Z] [ASSERT] README-env.md contains INTERNAL_API_KEY -> PASS
+[2026-11-22T17:30:28.945Z] [ASSERT] README-env.md contains JWT_SECRET -> PASS
+[2026-11-22T17:30:28.945Z] [ASSERT] All service environment templates validated -> PASS
+[2026-11-22T17:30:28.945Z] ======================================================================
+[2026-11-22T17:30:28.945Z] END_TIME: 2026-11-22T17:30:28.945Z
+[2026-11-22T17:30:28.945Z] DURATION_MS: 165
+[2026-11-22T17:30:28.945Z] FINAL_VERDICT: PASS

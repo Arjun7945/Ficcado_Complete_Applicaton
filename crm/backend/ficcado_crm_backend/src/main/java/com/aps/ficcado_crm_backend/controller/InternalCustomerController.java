@@ -32,7 +32,7 @@ public class InternalCustomerController {
 
     private final CustomerAuthService customerAuthService;
 
-    @Value("${app.internal.api-key:ficcado-internal-service-secret-key-change-in-prod}")
+    @Value("${app.internal.api-key:}")
     private String internalApiKey;
 
     @GetMapping("/exists")

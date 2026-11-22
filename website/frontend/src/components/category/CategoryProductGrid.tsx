@@ -271,7 +271,6 @@ export function CategoryProductGrid({ initialProducts, categoryName }: CategoryP
       .sort((a, b) => {
         if (sortBy === 'price-asc') return a.price - b.price;
         if (sortBy === 'price-desc') return b.price - a.price;
-        if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
         return ((a.sort_order ?? 0) - (b.sort_order ?? 0)) || String(a.id).localeCompare(String(b.id));
       });
   }, [initialProducts, activeColors, activeSizes, minPrice, maxPrice, sortBy]);
@@ -325,7 +324,6 @@ export function CategoryProductGrid({ initialProducts, categoryName }: CategoryP
               <option value="featured">Featured Drop</option>
               <option value="price-asc">Price: Low to High</option>
               <option value="price-desc">Price: High to Low</option>
-              <option value="rating">Top Rated</option>
             </select>
             <ArrowUpDown
               size={12}
@@ -673,7 +671,6 @@ export function CategoryProductGrid({ initialProducts, categoryName }: CategoryP
                     { id: 'featured', label: 'Featured Drop' },
                     { id: 'price-asc', label: 'Price: Low to High' },
                     { id: 'price-desc', label: 'Price: High to Low' },
-                    { id: 'rating', label: 'Highest Rated' },
                   ].map((s) => (
                     <button
                       key={s.id}

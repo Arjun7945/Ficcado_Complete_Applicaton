@@ -45,6 +45,15 @@ public class CacheConfig implements CachingConfigurer {
     }
 
     @Bean
+    public org.springframework.boot.web.servlet.FilterRegistrationBean<org.springframework.web.filter.ShallowEtagHeaderFilter> shallowEtagHeaderFilter() {
+        org.springframework.boot.web.servlet.FilterRegistrationBean<org.springframework.web.filter.ShallowEtagHeaderFilter> registration =
+                new org.springframework.boot.web.servlet.FilterRegistrationBean<>(new org.springframework.web.filter.ShallowEtagHeaderFilter());
+        registration.addUrlPatterns("/api/public/*");
+        registration.setName("publicShallowEtagHeaderFilter");
+        return registration;
+    }
+
+    @Bean
     public org.springframework.beans.factory.config.BeanPostProcessor cacheManagerMetricsPostProcessor(io.micrometer.core.instrument.MeterRegistry meterRegistry) {
         return new org.springframework.beans.factory.config.BeanPostProcessor() {
             @Override

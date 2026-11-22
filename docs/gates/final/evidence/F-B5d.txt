@@ -1,0 +1,13 @@
+[2026-11-22T17:37:01.805Z] COMMAND: node scripts/final/f-b5d.mjs
+[2026-11-22T17:37:01.807Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:37:01.807Z] GIT_STATUS_COUNT: 242
+[2026-11-22T17:37:01.807Z] START_TIME: 2026-11-22T17:37:01.643Z
+[2026-11-22T17:37:01.807Z] CHECK_ID: F-B5d - Secret Scan of Created Files (B-CHECK-4)
+[2026-11-22T17:37:01.807Z] ======================================================================
+[2026-11-22T17:37:01.807Z] Scanning all files created in Job B for accidental secret exposure...
+[2026-11-22T17:37:01.811Z] Scanned 11 files. Real secret leaks detected: 0
+[2026-11-22T17:37:01.811Z] [ASSERT] Zero real secret values detected across all created templates and scripts -> PASS
+[2026-11-22T17:37:01.811Z] ======================================================================
+[2026-11-22T17:37:01.811Z] END_TIME: 2026-11-22T17:37:01.811Z
+[2026-11-22T17:37:01.811Z] DURATION_MS: 168
+[2026-11-22T17:37:01.811Z] FINAL_VERDICT: PASS

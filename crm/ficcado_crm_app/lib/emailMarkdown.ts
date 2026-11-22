@@ -28,7 +28,7 @@ export function renderEmailMarkdown(markdown: string): string {
   let inList = false;
 
   for (let i = 0; i < lines.length; i++) {
-    let line = lines[i];
+    const line = lines[i];
 
     // Check for list item (- item or * item)
     const listMatch = line.match(/^(\s*)[-*]\s+(.*)$/);

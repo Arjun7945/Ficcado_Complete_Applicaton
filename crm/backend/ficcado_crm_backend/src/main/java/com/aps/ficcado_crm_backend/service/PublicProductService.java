@@ -2,14 +2,12 @@ package com.aps.ficcado_crm_backend.service;
 
 import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicCategoryResponse;
 import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicProductResponse;
-import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicReviewResponse;
 import com.aps.ficcado_crm_backend.entity.Inventory;
 import com.aps.ficcado_crm_backend.entity.Item;
 import com.aps.ficcado_crm_backend.entity.ItemColor;
 import com.aps.ficcado_crm_backend.entity.ItemImage;
 import com.aps.ficcado_crm_backend.entity.ItemSize;
 import com.aps.ficcado_crm_backend.entity.ItemTag;
-import com.aps.ficcado_crm_backend.entity.Review;
 import com.aps.ficcado_crm_backend.entity.enums.ItemStatus;
 import com.aps.ficcado_crm_backend.repository.InventoryRepository;
 import com.aps.ficcado_crm_backend.repository.ItemRepository;
@@ -17,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,7 +40,6 @@ public class PublicProductService {
 
     private final ItemRepository itemRepository;
     private final InventoryRepository inventoryRepository;
-    private final ReviewService reviewService;
 
     // Static Category Metadata (Single source of truth matching website storefront)
     private static final List<CategoryMeta> CATEGORIES = List.of(
@@ -69,6 +67,8 @@ public class PublicProductService {
 
     /**
      * Lists active products for the storefront with optional category, stock, and search filters.
+     * Batches inventory availability lookup to eliminate N+1 queries (VW-023).
+     * Returns lightweight DTOs with thumbnail URLs only (VW-004 / VW-026).
      */
     @Transactional(readOnly = true)
     @Cacheable(value = "public-products", key = "(#category != null ? #category : 'all') + '-' + #includeOutOfStock + '-' + (#search != null ? #search : 'none')")
@@ -76,9 +76,16 @@ public class PublicProductService {
         log.debug("Fetching public products [category={}, includeOutOfStock={}, search={}]", category, includeOutOfStock, search);
 
         List<Item> activeItems = itemRepository.findActiveItemsWithSizes();
+        if (activeItems.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Long> itemIds = activeItems.stream().map(Item::getId).toList();
+        Map<Long, List<Inventory>> inventoryByItem = inventoryRepository.findByItemIdIn(itemIds).stream()
+                .collect(Collectors.groupingBy(inv -> inv.getItem().getId()));
 
         return activeItems.stream()
-                .map(this::toPublicProduct)
+                .map(item -> toPublicProduct(item, false, inventoryByItem.getOrDefault(item.getId(), Collections.emptyList())))
                 .filter(p -> {
                     if (category != null && !category.isBlank() && !category.equalsIgnoreCase("all")) {
                         return p.category().equalsIgnoreCase(category.trim());
@@ -107,7 +114,7 @@ public class PublicProductService {
         log.debug("Fetching public product by ID [{}]", id);
         return itemRepository.findById(id)
                 .filter(item -> item.getCurrentStatus() == ItemStatus.ACTIVE || item.getCurrentStatus() == ItemStatus.IN_STOCK)
-                .map(this::toPublicProduct);
+                .map(item -> toPublicProduct(item, true, inventoryRepository.findByItemId(item.getId())));
     }
 
     /**
@@ -125,7 +132,7 @@ public class PublicProductService {
         return activeItems.stream()
                 .filter(item -> toSlug(item.getItemName()).equalsIgnoreCase(targetSlug))
                 .findFirst()
-                .map(this::toPublicProduct);
+                .map(item -> toPublicProduct(item, true, inventoryRepository.findByItemId(item.getId())));
     }
 
     /**
@@ -138,9 +145,16 @@ public class PublicProductService {
             return Collections.emptyList();
         }
         Set<Long> idSet = new HashSet<>(ids);
-        return itemRepository.findAllById(idSet).stream()
+        List<Item> items = itemRepository.findAllById(idSet).stream()
                 .filter(item -> item.getCurrentStatus() == ItemStatus.ACTIVE || item.getCurrentStatus() == ItemStatus.IN_STOCK)
-                .map(this::toPublicProduct)
+                .toList();
+
+        List<Long> matchedIds = items.stream().map(Item::getId).toList();
+        Map<Long, List<Inventory>> inventoryByItem = inventoryRepository.findByItemIdIn(matchedIds).stream()
+                .collect(Collectors.groupingBy(inv -> inv.getItem().getId()));
+
+        return items.stream()
+                .map(item -> toPublicProduct(item, true, inventoryByItem.getOrDefault(item.getId(), Collections.emptyList())))
                 .toList();
     }
 
@@ -172,38 +186,6 @@ public class PublicProductService {
     }
 
     /**
-     * Fetches approved customer reviews for an item.
-     */
-    @Transactional(readOnly = true)
-    public List<PublicReviewResponse> getPublicReviewsForItem(Long itemId) {
-        log.debug("Fetching public reviews for item [{}]", itemId);
-        List<Review> reviews = reviewService.getReviewsForItem(itemId);
-
-        return reviews.stream().map(r -> {
-            String authorName = (r.getCustomer() != null && r.getCustomer().getCustomerName() != null)
-                    ? anonymizeName(r.getCustomer().getCustomerName())
-                    : "Verified Buyer";
-
-            String size = (r.getSaleLineItem() != null) ? r.getSaleLineItem().getSize() : null;
-            String date = (r.getSubmittedAt() != null)
-                    ? DateTimeFormatter.ISO_INSTANT.format(r.getSubmittedAt())
-                    : "";
-
-            return new PublicReviewResponse(
-                    r.getId() != null ? r.getId().toString() : UUID.randomUUID().toString(),
-                    itemId,
-                    authorName,
-                    r.getStarRating() != null ? r.getStarRating() : 5,
-                    date,
-                    "Verified Purchase",
-                    r.getComment() != null ? r.getComment() : "",
-                    true,
-                    size
-            );
-        }).toList();
-    }
-
-    /**
      * Cache invalidation hook invoked when items or inventory are modified.
      */
     @CacheEvict(value = {"public-products", "public-product-id", "public-product-slug", "public-categories"}, allEntries = true)
@@ -211,9 +193,25 @@ public class PublicProductService {
         log.info("Evicted all storefront product and category caches");
     }
 
+    /**
+     * Targeted cache invalidation hook for single item updates (VW-023).
+     */
+    @Caching(evict = {
+        @CacheEvict(value = "public-product-id", key = "#itemId"),
+        @CacheEvict(value = "public-product-slug", allEntries = true),
+        @CacheEvict(value = "public-products", allEntries = true)
+    })
+    public void evictProductCache(Long itemId) {
+        log.info("Evicted targeted product cache for itemId: {}", itemId);
+    }
+
     // ── Helper Mappings ────────────────────────────────────────────────────────
 
-    private PublicProductResponse toPublicProduct(Item item) {
+    PublicProductResponse toPublicProduct(Item item) {
+        return toPublicProduct(item, true, inventoryRepository.findByItemId(item.getId()));
+    }
+
+    PublicProductResponse toPublicProduct(Item item, boolean isDetail, List<Inventory> inventoryRecords) {
         String slug = toSlug(item.getItemName());
         String category = resolveCategory(item.getItemType());
 
@@ -223,7 +221,9 @@ public class PublicProductService {
                 : List.of("XS", "S", "M", "L", "XL");
 
         // Map Inventory Availability per size (without revealing total counts)
-        List<Inventory> inventoryRecords = inventoryRepository.findByItemId(item.getId());
+        if (inventoryRecords == null) {
+            inventoryRecords = Collections.emptyList();
+        }
         Map<String, Integer> stockBySizes = inventoryRecords.stream()
                 .collect(Collectors.toMap(Inventory::getSize, Inventory::getTotalQuantity, (a, b) -> a));
 
@@ -236,10 +236,20 @@ public class PublicProductService {
 
         boolean inStock = sizeStock.values().stream().anyMatch(Boolean::booleanValue);
 
-        // Images: use uploaded R2 images if present, otherwise use standard local fallback
-        List<String> images = resolveImages(item, slug);
-        String img = !images.isEmpty() ? images.get(0) : "/images/items/" + slug + "/image-1.jpg";
-        String flatImg = images.size() > 1 ? images.get(1) : img;
+        // Images (VW-004 & VW-026):
+        // Small thumbnail URL only in list view; binary endpoint URLs without base64 duplication
+        boolean hasUploadedImages = item.getImages() != null && !item.getImages().isEmpty();
+        String img = hasUploadedImages
+                ? "/api/public/items/" + item.getId() + "/thumbnail"
+                : "/images/items/" + slug + "/image-1.jpg";
+        String flatImg = img; // Canonical image, no separate base64 payload duplication (VW-026)
+
+        List<String> images;
+        if (!isDetail) {
+            images = List.of(); // Empty in catalog list, reducing REST response size by > 99%
+        } else {
+            images = resolveImages(item, slug);
+        }
 
         // Default or extracted colors
         List<String> colors = (item.getColors() != null && !item.getColors().isEmpty())
@@ -264,10 +274,6 @@ public class PublicProductService {
                 item.getItemType() != null ? item.getItemType() : "T-Shirts",
                 category,
                 item.getPriceOfItem() != null ? item.getPriceOfItem() : BigDecimal.ZERO,
-                item.getAverageRating() != null && item.getAverageRating().compareTo(BigDecimal.ZERO) > 0
-                        ? item.getAverageRating()
-                        : BigDecimal.valueOf(4.85),
-                item.getReviewCount() != null ? item.getReviewCount() : 12,
                 sizes,
                 sizeStock,
                 colors,
@@ -288,7 +294,13 @@ public class PublicProductService {
         if (item.getImages() != null && !item.getImages().isEmpty()) {
             return item.getImages().stream()
                     .sorted(Comparator.comparingInt(img -> img.getDisplayOrder() != null ? img.getDisplayOrder() : 99))
-                    .map(ItemImage::getImageUrl)
+                    .map(img -> {
+                        String url = img.getImageUrl();
+                        if (url != null && url.startsWith("data:")) {
+                            return "/api/public/items/" + item.getId() + "/images/" + img.getId() + "/full";
+                        }
+                        return url;
+                    })
                     .filter(Objects::nonNull)
                     .toList();
         }

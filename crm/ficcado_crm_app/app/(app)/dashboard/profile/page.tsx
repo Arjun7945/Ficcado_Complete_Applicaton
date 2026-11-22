@@ -6,12 +6,21 @@ import LoadingGecko from '@/components/LoadingGecko';
 import ErrorMessage, { parseApiError } from '@/components/ErrorMessage';
 import MobileBackButton from '@/components/MobileBackButton';
 
+interface AdminProfile {
+  id?: string | number;
+  name?: string;
+  phoneNumber?: string;
+  phone?: string;
+  email?: string;
+  notifications?: string;
+}
+
 export default function ProfilePage() {
   const router = useRouter();
-  const [me, setMe]           = useState<any>(null);
+  const [me, setMe]           = useState<AdminProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving]   = useState(false);
-  const [error, setError]     = useState<any>(null);
+  const [error, setError]     = useState<{ message?: string; details?: unknown } | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const [adminName, setAdminName]         = useState('');
@@ -20,16 +29,25 @@ export default function ProfilePage() {
   const [notifications, setNotifications] = useState('Enabled');
 
   // Change Password state & visibility toggle
-  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return new URLSearchParams(window.location.search).get('forcePasswordChange') === 'true';
+    }
+    return false;
+  });
   const [currentPassword, setCurrentPassword]       = useState('');
   const [newPassword, setNewPassword]               = useState('');
   const [confirmPassword, setConfirmPassword]       = useState('');
   const [pwdSaving, setPwdSaving]                   = useState(false);
-  const [pwdError, setPwdError]                     = useState<string | null>(null);
+  const [pwdError, setPwdError]                     = useState<string | null>(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('forcePasswordChange') === 'true') {
+      return 'First-time login: You must change your initial temporary password before continuing (VW-035).';
+    }
+    return null;
+  });
   const [pwdSuccess, setPwdSuccess]                 = useState<string | null>(null);
 
-  async function loadProfile() {
-    setLoading(true);
+  const loadProfile = React.useCallback(async () => {
     try {
       const res  = await fetch('/api/auth/me');
       const data = await res.json();
@@ -41,9 +59,11 @@ export default function ProfilePage() {
       setNotifications(data.admin.notifications || 'Enabled');
     } catch { setError({ message: "Couldn't load your profile." }); }
     finally { setLoading(false); }
-  }
+  }, []);
 
-  useEffect(() => { loadProfile(); }, []);
+  useEffect(() => {
+    loadProfile();
+  }, [loadProfile]);
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -59,7 +79,7 @@ export default function ProfilePage() {
 
     setSaving(true);
     try {
-      const targetId = me.id ? String(me.id) : encodeURIComponent(me.name);
+      const targetId = me?.id ? String(me.id) : encodeURIComponent(String(me?.name || ''));
       const res  = await fetch(`/api/admins/${targetId}`, {
         method:  'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -94,6 +114,9 @@ export default function ProfilePage() {
       setNewPassword('');
       setConfirmPassword('');
       setPwdSuccess('Password changed successfully.');
+      setTimeout(() => {
+        router.push('/dashboard');
+      }, 1000);
     } catch {
       setPwdError("Couldn't change password. Check your connection.");
     } finally {
@@ -112,7 +135,7 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {error   && <ErrorMessage message={error.message} variant="error"   onDismiss={() => setError(null)} />}
+      {error   && <ErrorMessage message={error.message || ''} variant="error"   onDismiss={() => setError(null)} />}
       {success && <ErrorMessage message={success}        variant="success" onDismiss={() => setSuccess(null)} />}
 
       {/* Profile Details Form */}

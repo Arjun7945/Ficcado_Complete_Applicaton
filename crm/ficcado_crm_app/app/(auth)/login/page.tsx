@@ -50,6 +50,11 @@ export default function LoginPage() {
         return;
       }
 
+      if (data.mustChangePassword) {
+        router.push('/dashboard/profile?forcePasswordChange=true');
+        return;
+      }
+
       router.push('/dashboard');
     } catch {
       setApiError({ message: "Couldn't connect to the server. Check your connection and try again." });

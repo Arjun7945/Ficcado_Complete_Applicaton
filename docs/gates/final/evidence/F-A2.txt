@@ -1,0 +1,28 @@
+[2026-11-22T17:21:19.887Z] COMMAND: node scripts/final/f-a2.mjs
+[2026-11-22T17:21:19.889Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:21:19.889Z] GIT_STATUS_COUNT: 224
+[2026-11-22T17:21:19.889Z] START_TIME: 2026-11-22T17:21:19.753Z
+[2026-11-22T17:21:19.889Z] CHECK_ID: F-A2 - Cleanup Manifest, Reference Checks, and Quarantine Move
+[2026-11-22T17:21:19.889Z] ======================================================================
+[2026-11-22T17:21:19.889Z] Quarantine target: E:\A FICCADO Full App\ficcado-quarantine\20261122-224350
+[2026-11-22T17:21:19.889Z] Scanning inventory for candidate removals...
+[2026-11-22T17:21:44.196Z] Candidates to quarantine: 323
+[2026-11-22T17:21:44.196Z] Borderline kept files: 16
+[2026-11-22T17:21:44.196Z] Test suite inventory items: 110
+[2026-11-22T17:21:44.381Z] Moved 323 files (63.85 MB) to quarantine outside repository.
+[2026-11-22T17:21:44.382Z] Wrote cleanup manifest to E:\A FICCADO Full App\Ficcado_Complete_Applicaton\docs\gates\final\CLEANUP-MANIFEST.md
+[2026-11-22T17:21:44.382Z] Removed empty directory: E:\A FICCADO Full App\Ficcado_Complete_Applicaton\scratch
+[2026-11-22T17:21:44.383Z] Removed empty directory: E:\A FICCADO Full App\Ficcado_Complete_Applicaton\verify\logs
+[2026-11-22T17:21:44.383Z] Removed empty directory: E:\A FICCADO Full App\Ficcado_Complete_Applicaton\docs\audit
+[2026-11-22T17:21:44.383Z] Removed empty directory: E:\A FICCADO Full App\Ficcado_Complete_Applicaton\docs\verify-evidence\bn6
+[2026-11-22T17:21:44.383Z] Removed empty directory: E:\A FICCADO Full App\Ficcado_Complete_Applicaton\docs\verify-evidence\bn7\c08-screenshots
+[2026-11-22T17:21:44.384Z] Removed empty directory: E:\A FICCADO Full App\Ficcado_Complete_Applicaton\docs\verify-evidence\bn7
+[2026-11-22T17:21:44.384Z] Removed empty directory: E:\A FICCADO Full App\Ficcado_Complete_Applicaton\docs\verify-evidence\fix
+[2026-11-22T17:21:44.384Z] Removed empty directory: E:\A FICCADO Full App\Ficcado_Complete_Applicaton\docs\verify-evidence
+[2026-11-22T17:21:44.384Z] [ASSERT] Candidates quarantined -> PASS
+[2026-11-22T17:21:44.384Z] [ASSERT] Cleanup manifest created -> PASS
+[2026-11-22T17:21:44.384Z] [ASSERT] Quarantine directory populated -> PASS
+[2026-11-22T17:21:44.384Z] ======================================================================
+[2026-11-22T17:21:44.384Z] END_TIME: 2026-11-22T17:21:44.384Z
+[2026-11-22T17:21:44.384Z] DURATION_MS: 24631
+[2026-11-22T17:21:44.384Z] FINAL_VERDICT: PASS

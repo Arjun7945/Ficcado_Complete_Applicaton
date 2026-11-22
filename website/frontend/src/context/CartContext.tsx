@@ -1,11 +1,13 @@
 'use client';
 
 // =============================================================================
-// CartContext — Global shopping bag state
-// - Persists in localStorage with versioned key 'ficcado-bag-v3'
+// CartContext — Global shopping bag state (VW-031)
+// - Supports both Guest (localStorage 'ficcado-bag-v3') and Authenticated (server-side cart via /api/cart)
+// - Merges guest cart into server-side cart upon login
+// - Re-reads price and stock from public catalog (/api/public/products/by-ids)
 // - Cleans up legacy pre-v3 keys
 // - Hydration-safe (no SSR/CSR mismatch, graceful corrupted data handling)
-// - Exposes clearCart, addToCart, removeFromCart, changeQty
+// - Exposes clearCart, addToCart, removeFromCart, changeQty, syncPrices
 // =============================================================================
 
 import React, {
@@ -19,6 +21,16 @@ import React, {
 } from 'react';
 import type { CartItem, Product, SizeOption } from '@/types';
 import { getColorName } from '@/lib/colors';
+import { useCustomerAuth } from '@/context/CustomerAuthContext';
+import {
+  fetchServerCart,
+  addServerCartItem,
+  updateServerCartItem,
+  removeServerCartItem,
+  clearServerCart,
+  mergeServerCart,
+} from '@/lib/api/cart';
+import { getBatchProducts } from '@/lib/api/wishlist';
 
 const STORAGE_KEY = 'ficcado-bag-v3';
 const LEGACY_KEYS = ['f' + 'iccado-bag-v2', 'f' + 'iccado-bag', 'f' + 'iccado-bag-v1'];
@@ -153,38 +165,145 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     isHydrated: false,
   });
 
+  const { isAuthenticated, customer } = useCustomerAuth();
   const isInitialMount = useRef(true);
-
-  // 1. Hydrate from localStorage on client mount & clean legacy keys
+  const prevAuthRef = useRef<boolean>(false);
+  const stateRef = useRef<CartItem[]>(state.items);
   useEffect(() => {
-    try {
-      // Discard legacy keys per Section B4.6
-      for (const legacyKey of LEGACY_KEYS) {
-        try {
-          localStorage.removeItem(legacyKey);
-        } catch {
-          // Ignore
-        }
-      }
+    stateRef.current = state.items;
+  }, [state.items]);
 
+  // Helper to read valid items from localStorage
+  const readLocalStorageItems = useCallback((): CartItem[] => {
+    try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          const validItems: CartItem[] = parsed.filter(
+          return parsed.filter(
             (i) => i && (typeof i.id === 'number' || typeof i.id === 'string') && typeof i.price === 'number' && i.qty > 0,
           );
-          dispatch({ type: 'HYDRATE', payload: validItems });
-          return;
         }
       }
-    } catch (err) {
-      console.warn('[Cart] Error reading saved bag from localStorage:', err);
+    } catch {
+      // Ignore
     }
-    dispatch({ type: 'HYDRATE', payload: [] });
+    return [];
   }, []);
 
-  // 2. Persist to localStorage whenever items change after hydration
+  // 1. Initial hydration and authentication synchronization
+  useEffect(() => {
+    // Discard legacy keys per Section B4.6
+    for (const legacyKey of LEGACY_KEYS) {
+      try {
+        localStorage.removeItem(legacyKey);
+      } catch {
+        // Ignore
+      }
+    }
+
+    let isCancelled = false;
+
+    async function syncCart() {
+      if (isAuthenticated) {
+        try {
+          // If guest items exist in localStorage, merge them into the server cart
+          const guestItems = readLocalStorageItems();
+          if (guestItems.length > 0) {
+            const mergePayload = guestItems.map((g) => ({
+              itemId: Number(g.id),
+              size: g.size,
+              quantity: g.qty,
+            }));
+            await mergeServerCart(mergePayload).catch((e) =>
+              console.warn('[Cart] Server cart merge failed:', e),
+            );
+            try {
+              localStorage.removeItem(STORAGE_KEY);
+            } catch {
+              // Ignore
+            }
+          }
+
+          // Fetch authoritative server cart
+          const serverCart = await fetchServerCart();
+          if (isCancelled) return;
+
+          if (serverCart && serverCart.items && serverCart.items.length > 0) {
+            const itemIds = serverCart.items.map((i) => i.itemId);
+            const catalogProducts = await getBatchProducts(itemIds).catch(() => []);
+            if (isCancelled) return;
+
+            const productMap = new Map<number, Product>();
+            for (const prod of catalogProducts) {
+              productMap.set(Number(prod.id), prod);
+            }
+
+            const currentLocal = stateRef.current;
+            const hydratedItems: CartItem[] = serverCart.items
+              .map((sItem) => {
+                const prod = productMap.get(Number(sItem.itemId));
+                if (!prod) return null;
+
+                // Retain local image/color selection if present, otherwise pick primary
+                const localMatch = currentLocal.find(
+                  (l) => Number(l.id) === Number(sItem.itemId) && l.size === sItem.size,
+                );
+                const colorVal = localMatch?.color || (prod.colors && prod.colors[0]) || 'Default';
+                const flatImgVal = localMatch?.flatImg || prod.flatImg || prod.img;
+
+                const item: CartItem = {
+                  id: prod.id,
+                  slug: prod.slug,
+                  name: prod.name,
+                  price: prod.price, // Authoritative public catalog price
+                  qty: sItem.quantity,
+                  size: sItem.size,
+                  color: colorVal,
+                  colorName: getColorName(colorVal),
+                  flatImg: flatImgVal,
+                };
+                return item;
+              })
+              .filter((i): i is CartItem => i !== null);
+
+            dispatch({ type: 'HYDRATE', payload: hydratedItems });
+            return;
+          } else if (serverCart && serverCart.items && serverCart.items.length === 0) {
+            dispatch({ type: 'HYDRATE', payload: [] });
+            return;
+          }
+        } catch (err) {
+          console.warn('[Cart] Error syncing server cart:', err);
+        }
+      }
+
+      // Guest mode or unauthenticated fallback
+      if (!isAuthenticated) {
+        const guestItems = readLocalStorageItems();
+        dispatch({ type: 'HYDRATE', payload: guestItems });
+      }
+    }
+
+    syncCart();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [isAuthenticated, customer, readLocalStorageItems]);
+
+  // Handle logout transition (authenticated -> unauthenticated)
+  useEffect(() => {
+    if (prevAuthRef.current && !isAuthenticated) {
+      // User logged out: clear in-memory cart and read fresh guest state
+      dispatch({ type: 'CLEAR_CART' });
+      const guestItems = readLocalStorageItems();
+      dispatch({ type: 'HYDRATE', payload: guestItems });
+    }
+    prevAuthRef.current = isAuthenticated;
+  }, [isAuthenticated, readLocalStorageItems]);
+
+  // 2. Persist to localStorage only when unauthenticated (guest)
   useEffect(() => {
     if (isInitialMount.current) {
       isInitialMount.current = false;
@@ -192,12 +311,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
     if (!state.isHydrated) return;
 
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
-    } catch (err) {
-      console.warn('[Cart] Error saving bag to localStorage:', err);
+    if (!isAuthenticated) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+      } catch (err) {
+        console.warn('[Cart] Error saving guest bag to localStorage:', err);
+      }
     }
-  }, [state.items, state.isHydrated]);
+  }, [state.items, state.isHydrated, isAuthenticated]);
 
   const addToCart = useCallback(
     (
@@ -205,7 +326,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       size: SizeOption,
       color: string,
       qty: number = 1,
-      imageOverride?: string
+      imageOverride?: string,
     ) => {
       const item: CartItem = {
         id: product.id,
@@ -218,27 +339,68 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         colorName: getColorName(color),
         flatImg: imageOverride || product.flatImg || product.img,
       };
+
       dispatch({ type: 'ADD_ITEM', payload: item });
+
+      if (isAuthenticated) {
+        addServerCartItem(Number(product.id), size, qty).catch((err) => {
+          console.warn('[Cart] Background add to server cart failed:', err);
+        });
+      }
     },
-    [],
+    [isAuthenticated],
   );
 
-  const removeFromCart = useCallback((index: number) => {
-    dispatch({ type: 'REMOVE_ITEM', index });
-  }, []);
+  const removeFromCart = useCallback(
+    (index: number) => {
+      const target = state.items[index];
+      dispatch({ type: 'REMOVE_ITEM', index });
 
-  const changeQty = useCallback((index: number, delta: number) => {
-    dispatch({ type: 'CHANGE_QTY', index, delta });
-  }, []);
+      if (isAuthenticated && target) {
+        removeServerCartItem(Number(target.id), target.size).catch((err) => {
+          console.warn('[Cart] Background remove from server cart failed:', err);
+        });
+      }
+    },
+    [isAuthenticated, state.items],
+  );
+
+  const changeQty = useCallback(
+    (index: number, delta: number) => {
+      const target = state.items[index];
+      dispatch({ type: 'CHANGE_QTY', index, delta });
+
+      if (isAuthenticated && target) {
+        const nextQty = target.qty + delta;
+        if (nextQty <= 0) {
+          removeServerCartItem(Number(target.id), target.size).catch((err) => {
+            console.warn('[Cart] Background remove on zero-qty failed:', err);
+          });
+        } else {
+          updateServerCartItem(Number(target.id), target.size, nextQty).catch((err) => {
+            console.warn('[Cart] Background update quantity failed:', err);
+          });
+        }
+      }
+    },
+    [isAuthenticated, state.items],
+  );
 
   const clearCart = useCallback(() => {
     dispatch({ type: 'CLEAR_CART' });
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch (err) {
-      console.warn('[Cart] Error removing bag from localStorage:', err);
+
+    if (isAuthenticated) {
+      clearServerCart().catch((err) => {
+        console.warn('[Cart] Background clear server cart failed:', err);
+      });
+    } else {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {
+        console.warn('[Cart] Error removing bag from localStorage:', err);
+      }
     }
-  }, []);
+  }, [isAuthenticated]);
 
   const syncPrices = useCallback(
     (catalogProducts: Array<{ id: string | number; price: number }>) => {
@@ -260,7 +422,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return { changed, changes };
     },
-    [state.items]
+    [state.items],
   );
 
   const totalItemsCount = useMemo(

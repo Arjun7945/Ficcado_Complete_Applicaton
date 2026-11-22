@@ -25,9 +25,15 @@ public class FiccadoDataClient {
 
     public FiccadoDataClient(
             @Value("${ficcado.data.url:http://localhost:8081}") String ficcadoDataUrl,
-            @Value("${app.internal.api-key:ficcado-internal-service-secret-key-change-in-prod}") String internalApiKey) {
+            @Value("${app.internal.api-key:}") String internalApiKey) {
+        org.springframework.http.client.SimpleClientHttpRequestFactory requestFactory =
+                new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(2));
+        requestFactory.setReadTimeout(Duration.ofSeconds(5));
+
         this.restClient = RestClient.builder()
                 .baseUrl(ficcadoDataUrl)
+                .requestFactory(requestFactory)
                 .build();
         this.internalApiKey = internalApiKey;
     }

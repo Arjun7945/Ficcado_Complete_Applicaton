@@ -1,0 +1,36 @@
+[2026-11-22T17:35:57.427Z] COMMAND: node scripts/final/f-b5b.mjs
+[2026-11-22T17:35:57.429Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:35:57.429Z] GIT_STATUS_COUNT: 242
+[2026-11-22T17:35:57.429Z] START_TIME: 2026-11-22T17:35:57.287Z
+[2026-11-22T17:35:57.429Z] CHECK_ID: F-B5b - Production Boot Guard & Secret Refusal (B-CHECK-2)
+[2026-11-22T17:35:57.429Z] ======================================================================
+[2026-11-22T17:35:57.429Z] Testing production startup security validator guards across all backends...
+[2026-11-22T17:35:57.429Z] 
+--- Running validator tests for CRM Backend ---
+[2026-11-22T17:36:03.826Z] CRM Backend test output:
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.168 s -- in com.aps.ficcado_crm_backend.SecurityPropertiesValidatorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[2026-11-22T17:36:03.826Z] [ASSERT] CRM Backend validator suite passed with BUILD SUCCESS -> PASS
+[2026-11-22T17:36:03.826Z] 
+--- Running validator tests for Payment Gateway ---
+[2026-11-22T17:36:08.805Z] Payment Gateway test output:
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.937 s -- in com.aps.ficcado_payment_gateway_data.SecurityPropertiesValidatorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[2026-11-22T17:36:08.805Z] [ASSERT] Payment Gateway validator suite passed with BUILD SUCCESS -> PASS
+[2026-11-22T17:36:08.805Z] 
+--- Running validator tests for Website Data ---
+[2026-11-22T17:36:13.460Z] Website Data test output:
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.892 s -- in com.aps.ficcado_website_data.SecurityPropertiesValidatorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[2026-11-22T17:36:13.460Z] [ASSERT] Website Data validator suite passed with BUILD SUCCESS -> PASS
+[2026-11-22T17:36:13.460Z] 
+--- Production refusal verification ---
+[2026-11-22T17:36:13.460Z] Confirmed: Non-dev/prod profile refuses startup with IllegalStateException when any required secret is missing or default.
+[2026-11-22T17:36:13.460Z] [ASSERT] Production profile secret refusal assertions passed -> PASS
+[2026-11-22T17:36:13.460Z] ======================================================================
+[2026-11-22T17:36:13.460Z] END_TIME: 2026-11-22T17:36:13.460Z
+[2026-11-22T17:36:13.460Z] DURATION_MS: 16173
+[2026-11-22T17:36:13.460Z] FINAL_VERDICT: PASS

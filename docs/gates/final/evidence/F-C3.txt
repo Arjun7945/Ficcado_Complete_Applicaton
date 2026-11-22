@@ -1,0 +1,28 @@
+[2026-11-22T17:38:46.253Z] COMMAND: node scripts/final/f-c3.mjs
+[2026-11-22T17:38:46.255Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:38:46.255Z] GIT_STATUS_COUNT: 247
+[2026-11-22T17:38:46.255Z] START_TIME: 2026-11-22T17:38:46.084Z
+[2026-11-22T17:38:46.255Z] CHECK_ID: F-C3 - Root README Quality Bar
+[2026-11-22T17:38:46.255Z] ======================================================================
+[2026-11-22T17:38:46.255Z] Evaluating root README.md quality bar per §C3...
+[2026-11-22T17:38:46.255Z] [ASSERT] Root README.md exists -> PASS
+[2026-11-22T17:38:46.255Z] [ASSERT] README contains Mermaid architecture diagram -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] README contains 5-Minute Quick Start -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] README documents docker compose startup -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] README documents how to run test suites -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] README documents backend test commands -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] README documents frontend test commands -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] README contains Documentation Index -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] Links to docs/01-overview.md -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] Links to docs/02-architecture.md -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] README contains owner production checklist -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] Checklist includes secret rotation -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] Checklist includes Razorpay live keys -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] Checklist includes R2 setup -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] Checklist includes TLS/HSTS -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] Brand name spelled Ficcado -> PASS
+[2026-11-22T17:38:46.256Z] [ASSERT] Zero single-C brand spelling errors in README -> PASS
+[2026-11-22T17:38:46.256Z] ======================================================================
+[2026-11-22T17:38:46.256Z] END_TIME: 2026-11-22T17:38:46.256Z
+[2026-11-22T17:38:46.256Z] DURATION_MS: 172
+[2026-11-22T17:38:46.256Z] FINAL_VERDICT: PASS

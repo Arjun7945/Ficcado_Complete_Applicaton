@@ -22,13 +22,9 @@ import {
 } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
 import {
-  getCustomerToken,
-  setCustomerToken,
   getCachedCustomer,
   setCachedCustomer,
   clearCustomerSession,
-  clearCustomerToken,
-  CachedCustomerProfile,
 } from '@/lib/api/sessionToken';
 import { IdleTimeoutPromptModal } from '@/components/modals/IdleTimeoutPromptModal';
 
@@ -73,7 +69,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const lastBroadcastRef = useRef<number>(0);
   const lastRouteChangeCheckRef = useRef<number>(0);
   const lastTouchRef = useRef<number>(0);
-  const idleTimeoutSecondsRef = useRef<number>(3600);
+  const idleTimeoutSecondsRef = useRef<number>(1800); // 30 minutes sliding idle (Decision O-1)
   const channelRef = useRef<BroadcastChannel | null>(null);
 
   useEffect(() => {
@@ -94,7 +90,6 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   // Clear customer state ONLY on explicit 401 (expired/invalid) or user logout.
   // On network error, 5xx, 503 SESSION_STORE_UNAVAILABLE, or timeout: KEEP STATE and set non-blocking notice.
   const refreshProfile = useCallback(async () => {
-    const currentToken = getCustomerToken();
     try {
       const sessionStatus = await checkCustomerSession();
       if (sessionStatus.idleTimeoutSeconds) {
@@ -119,21 +114,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
           }
         }
       } else {
-        // Session explicitly inactive (expired or invalid token on server)
-        // Verify with token before purging client state
-        if (currentToken) {
-          try {
-            const profile = await getCurrentCustomer();
-            if (profile) {
-              setCustomer(profile);
-              setCachedCustomer(profile);
-              lastActivityRef.current = Date.now();
-              return;
-            }
-          } catch {
-            // Genuinely invalid or expired
-          }
-        }
+        // Session explicitly inactive (expired or invalid cookie on server)
         clearCustomerSession();
         setCustomer(null);
         setSessionNotice(null);
@@ -157,13 +138,21 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await apiLogout();
+      const res = await apiLogout();
       broadcast({ type: 'LOGOUT' });
+      const warnRes = res as { warning?: string } | null;
+      if (warnRes && warnRes.warning) {
+        setSessionNotice(warnRes.warning);
+      } else {
+        setSessionNotice(null);
+      }
+    } catch {
+      // VW-033: If Redis or backend failed during logout, user is still logged out locally
+      setSessionNotice('Logged out locally. Session store unavailable.');
     } finally {
       clearCustomerSession();
       setCustomer(null);
       setShowIdlePrompt(false);
-      setSessionNotice(null);
     }
   }, [broadcast]);
 
@@ -191,9 +180,6 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
               setSessionNotice(null);
               break;
             case 'LOGIN':
-              if (data.token && typeof data.token === 'string') {
-                setCustomerToken(data.token);
-              }
               if (data.profile && typeof data.profile === 'object') {
                 setCachedCustomer(data.profile as CustomerProfile);
                 setCustomer(data.profile as CustomerProfile);
@@ -225,7 +211,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     if (typeof window === 'undefined') return;
 
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === 'ficcado_customer_token' || e.key === 'ficcado_customer_profile') {
+      if (e.key === 'ficcado_customer_profile') {
         const cached = getCachedCustomer();
         setCustomer((cached as CustomerProfile) || null);
         if (!cached) {
@@ -259,6 +245,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       setCustomer(cached as CustomerProfile);
     }
     refreshProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshProfile]);
 
   // Non-destructive, throttled route-change verification (max once per 30s)
@@ -279,27 +266,9 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
           idleTimeoutSecondsRef.current = status.idleTimeoutSeconds;
         }
         if (!status.active) {
-          // Double-check token with /me before clearing
-          if (getCustomerToken()) {
-            getCurrentCustomer()
-              .then((prof) => {
-                if (prof) {
-                  setCustomer(prof);
-                  setCachedCustomer(prof);
-                } else {
-                  clearCustomerSession();
-                  setCustomer(null);
-                  setSessionNotice(null);
-                }
-              })
-              .catch(() => {
-                // Keep state on network error
-              });
-          } else {
-            clearCustomerSession();
-            setCustomer(null);
-            setSessionNotice(null);
-          }
+          clearCustomerSession();
+          setCustomer(null);
+          setSessionNotice(null);
         } else {
           setSessionNotice(null);
         }
@@ -314,6 +283,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
         }
         // State rule: keep customer on network/timeout/503 errors
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, refreshProfile]);
 
   // Activity listeners to reset idle timer
@@ -342,22 +312,8 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
               idleTimeoutSecondsRef.current = res.idleTimeoutSeconds;
             }
             if (!res.active) {
-              if (getCustomerToken()) {
-                getCurrentCustomer()
-                  .then((prof) => {
-                    if (prof) {
-                      setCustomer(prof);
-                      setCachedCustomer(prof);
-                    } else {
-                      clearCustomerSession();
-                      setCustomer(null);
-                    }
-                  })
-                  .catch(() => {});
-              } else {
-                clearCustomerSession();
-                setCustomer(null);
-              }
+              clearCustomerSession();
+              setCustomer(null);
             }
           })
           .catch((err) => {
@@ -443,13 +399,10 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     try {
       const res = await apiLoginPassword(email, pass);
       if (res.success && res.customer) {
-        if (res.token) {
-          setCustomerToken(res.token);
-        }
         setCachedCustomer(res.customer);
         setCustomer(res.customer);
         lastActivityRef.current = Date.now();
-        broadcast({ type: 'LOGIN', token: res.token, profile: res.customer });
+        broadcast({ type: 'LOGIN', profile: res.customer });
         return { success: true };
       }
       return { success: false, message: res.message || 'Login failed' };
@@ -462,13 +415,10 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     try {
       const res = await apiRegister(data);
       if (res.success && res.customer) {
-        if (res.token) {
-          setCustomerToken(res.token);
-        }
         setCachedCustomer(res.customer);
         setCustomer(res.customer);
         lastActivityRef.current = Date.now();
-        broadcast({ type: 'LOGIN', token: res.token, profile: res.customer });
+        broadcast({ type: 'LOGIN', profile: res.customer });
         return { success: true };
       }
       return { success: false, message: res.message || 'Registration failed' };

@@ -36,7 +36,7 @@ public class CustomerJwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final CustomerAuthService customerAuthService;
 
-    @org.springframework.beans.factory.annotation.Value("${app.gateway.shared-secret:ficcado-gateway-internal-secret-2026}")
+    @org.springframework.beans.factory.annotation.Value("${app.gateway.shared-secret:}")
     private String gatewaySharedSecret;
 
     @Override
@@ -47,11 +47,17 @@ public class CustomerJwtAuthenticationFilter extends OncePerRequestFilter {
 
         // If already authenticated by another filter, proceed
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
+            String uri = request.getRequestURI();
+            // Bypass filter for unauthenticated auth endpoints (login, register) and graceful logout
+            if (uri.endsWith("/login") || uri.endsWith("/register") || uri.endsWith("/logout")) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+
             String token = extractCustomerToken(request);
 
             if (token != null) {
                 try {
-                    String uri = request.getRequestURI();
                     boolean isBackground = "1".equals(request.getHeader(BACKGROUND_HEADER))
                             || uri.endsWith("/api/customer/session")
                             || uri.startsWith("/api/internal/");

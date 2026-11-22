@@ -6,7 +6,6 @@
 // =============================================================================
 
 import { API_CONFIG } from '@/lib/api/config';
-import { getCustomerToken } from '@/lib/api/sessionToken';
 import type { WishlistItem, Product } from '@/types';
 
 const API_BASE_URL = API_CONFIG.gatewayUrl;
@@ -15,10 +14,7 @@ function getWishlistHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
     'Accept': 'application/json',
   };
-  const token = getCustomerToken();
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
+  // VW-028: Session authentication strictly relies on ambient HttpOnly cookies
   return headers;
 }
 

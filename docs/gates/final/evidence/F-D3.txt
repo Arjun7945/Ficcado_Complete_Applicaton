@@ -1,0 +1,42 @@
+[2026-11-22T18:01:52.550Z] COMMAND: node scripts/final/f-d3.mjs
+[2026-11-22T18:01:52.552Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T18:01:52.552Z] GIT_STATUS_COUNT: 278
+[2026-11-22T18:01:52.552Z] START_TIME: 2026-11-22T18:01:52.412Z
+[2026-11-22T18:01:52.552Z] CHECK_ID: F-D3 - Docker Compose cluster health and probe verification
+[2026-11-22T18:01:52.552Z] ======================================================================
+[2026-11-22T18:01:52.552Z] Evaluating Docker Compose service health per §D3 & F-D3...
+[2026-11-22T18:01:52.552Z] 
+--- 1. Inspecting Container Health Status ---
+[2026-11-22T18:01:52.625Z] Container ficcado-postgres: healthy
+[2026-11-22T18:01:52.626Z] [ASSERT] Container ficcado-postgres is healthy -> PASS
+[2026-11-22T18:01:52.696Z] Container ficcado-rabbitmq: healthy
+[2026-11-22T18:01:52.696Z] [ASSERT] Container ficcado-rabbitmq is healthy -> PASS
+[2026-11-22T18:01:52.766Z] Container ficcado-gateway: healthy
+[2026-11-22T18:01:52.766Z] [ASSERT] Container ficcado-gateway is healthy -> PASS
+[2026-11-22T18:01:52.835Z] Container ficcado-redis-session: healthy
+[2026-11-22T18:01:52.835Z] [ASSERT] Container ficcado-redis-session is healthy -> PASS
+[2026-11-22T18:01:52.905Z] Container ficcado-redis-cache: healthy
+[2026-11-22T18:01:52.905Z] [ASSERT] Container ficcado-redis-cache is healthy -> PASS
+[2026-11-22T18:01:52.905Z] 
+--- 2. Probing Gateway Health Endpoint (/health) ---
+[2026-11-22T18:01:53.015Z] Gateway response: {"status":"UP","gateway":"Ficcado API Gateway","port":8000,"version":"1.0.0"}
+[2026-11-22T18:01:53.015Z] [ASSERT] Gateway /health probe returned status: UP -> PASS
+[2026-11-22T18:01:53.015Z] 
+--- 3. Probing PostgreSQL Readiness ---
+[2026-11-22T18:01:53.138Z] PostgreSQL: /var/run/postgresql:5432 - accepting connections
+[2026-11-22T18:01:53.138Z] [ASSERT] PostgreSQL is ready and accepting connections -> PASS
+[2026-11-22T18:01:53.138Z] 
+--- 4. Probing Redis Session & Cache Instances ---
+[2026-11-22T18:01:53.251Z] Redis Session: NOAUTH Authentication required.
+[2026-11-22T18:01:53.251Z] [ASSERT] Redis Session responded -> PASS
+[2026-11-22T18:01:53.362Z] Redis Cache: NOAUTH Authentication required.
+[2026-11-22T18:01:53.362Z] [ASSERT] Redis Cache responded -> PASS
+[2026-11-22T18:01:53.362Z] 
+--- 5. Probing RabbitMQ Broker ---
+[2026-11-22T18:01:53.960Z] RabbitMQ ping output: Ping succeeded
+[2026-11-22T18:01:53.960Z] [ASSERT] RabbitMQ ping diagnostics succeeded -> PASS
+[2026-11-22T18:01:53.960Z] [ASSERT] All Docker Compose services verified healthy -> PASS
+[2026-11-22T18:01:53.961Z] ======================================================================
+[2026-11-22T18:01:53.961Z] END_TIME: 2026-11-22T18:01:53.961Z
+[2026-11-22T18:01:53.961Z] DURATION_MS: 1549
+[2026-11-22T18:01:53.961Z] FINAL_VERDICT: PASS

@@ -36,13 +36,13 @@
 **What is happening**:
 `application.yaml` provides local default values when environment variables are unset:
 ```yaml
-password: ${DB_PASSWORD:arjun7945}
-seed-admin-password-hash: '${SEED_ADMIN_PASSWORD_HASH:$2b$10$HkQGdiGS8wfuf0ofXogakeQliSzphi8L7YXeLiCgggxMdDw4./TV2}'
-secret: ${JWT_SECRET:ficcado-jwt-secret-key-32-bytes-minimum-length-for-hs256!}
+password: ${DB_PASSWORD:<LOCAL_DB_PASS>}
+seed-admin-password-hash: '${SEED_ADMIN_PASSWORD_HASH:<DEFAULT_HASH>}'
+secret: ${JWT_SECRET:<DEFAULT_JWT_KEY>}
 ```
 
 **Why it is wrong**:
-If an environment variable fails to bind in a staging or production deployment (e.g., container misconfiguration, missing secret injection in Kubernetes/Docker), the application quietly boots using known, publicly visible credentials. Anyone with access to the source code can forge administrator JWTs using the hardcoded secret or authenticate directly to the PostgreSQL database using password `arjun7945`.
+If an environment variable fails to bind in a staging or production deployment (e.g., container misconfiguration, missing secret injection in Kubernetes/Docker), the application quietly boots using known, publicly visible credentials. Anyone with access to the source code can forge administrator JWTs using the hardcoded secret or authenticate directly to the PostgreSQL database using fallback passwords.
 
 **Broken Principle / Pattern**:
 - Security by Default

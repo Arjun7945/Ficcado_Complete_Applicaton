@@ -20,7 +20,7 @@ public class WishlistController {
 
     private final WishlistService wishlistService;
 
-    @Value("${app.gateway.shared-secret:ficcado-gateway-internal-secret-2026}")
+    @Value("${app.gateway.shared-secret:}")
     private String gatewaySharedSecret;
 
     @GetMapping

@@ -37,12 +37,13 @@ public class FiccadoDataSyncService {
     private final PaymentTransactionRepository transactionRepository;
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
-    private final RestTemplate restTemplate = new RestTemplate();
+    // VW-012 Amendment: Documented 15-second read timeout for CRM sale sync (2s connect)
+    private final RestTemplate restTemplate = com.aps.ficcado_payment_gateway_data.config.HttpClientConfig.createCrmSyncRestTemplate();
 
     @Value("${app.ficcado-data.url:http://localhost:8081}")
     private String ficcadoDataUrl;
 
-    @Value("${app.ficcado-data.internal-secret:ficcado-internal-service-secret-key-change-in-prod}")
+    @Value("${app.ficcado-data.internal-secret:}")
     private String internalSecret;
 
     public enum SyncResultType {
@@ -66,15 +67,15 @@ public class FiccadoDataSyncService {
     /**
      * Synchronizes a verified transaction to Ficcado-Data to generate an official Sale and deduct stock.
      */
-    @Transactional
     public boolean syncSaleToFiccadoData(PaymentTransaction inputTx) {
         return executeSyncSale(inputTx).type() == SyncResultType.SUCCESS;
     }
 
     /**
      * Detailed execution returning exact failure classification (business vs transient) for reconciliation.
+     * Non-transactional boundary prevents long-held DB transactions during outbound HTTP calls and ensures
+     * clean reload recovery on optimistic lock collisions (VW-032 / R1).
      */
-    @Transactional
     public SyncOutcome executeSyncSale(PaymentTransaction inputTx) {
         PaymentTransaction tx = transactionRepository.findById(inputTx.getId()).orElse(inputTx);
         if ("COMPLETED".equals(tx.getPaymentStatus()) || "SYNCED_TO_FICCADO_DATA".equals(tx.getSyncStatus())) {
@@ -118,17 +119,39 @@ public class FiccadoDataSyncService {
 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 InternalSaleResult result = response.getBody();
-                tx.transitionTo(PaymentStatus.COMPLETED, null);
-                tx.setSyncStatus("SYNCED_TO_FICCADO_DATA");
-                tx.setFiccadoInvoiceNumber(result.invoiceNumber());
-                tx.setFiccadoSaleId(result.saleId());
-                transactionRepository.save(tx);
+                try {
+                    tx.transitionTo(PaymentStatus.COMPLETED, null);
+                    tx.setSyncStatus("SYNCED_TO_FICCADO_DATA");
+                    tx.setFiccadoInvoiceNumber(result.invoiceNumber());
+                    tx.setFiccadoSaleId(result.saleId());
+                    transactionRepository.saveAndFlush(tx);
 
-                saveOutboxEvent(tx, "COMPLETED", null);
+                    saveOutboxEvent(tx, "COMPLETED", null);
 
-                log.info("Successfully synchronized payment to Ficcado-Data. Invoice: {}, Sale ID: {}",
-                        result.invoiceNumber(), result.saleId());
-                return new SyncOutcome(SyncResultType.SUCCESS, "Synchronized with invoice " + result.invoiceNumber());
+                    log.info("Successfully synchronized payment to Ficcado-Data. Invoice: {}, Sale ID: {}",
+                            result.invoiceNumber(), result.saleId());
+                    return new SyncOutcome(SyncResultType.SUCCESS, "Synchronized with invoice " + result.invoiceNumber());
+                } catch (Exception ex) {
+                    if (isOptimisticLockException(ex)) {
+                        log.info("Optimistic lock collision saving COMPLETED status for tx {}. Reloading...", tx.getTransactionId());
+                        PaymentTransaction reloaded = transactionRepository.findById(inputTx.getId()).orElse(null);
+                        if (reloaded != null && "COMPLETED".equals(reloaded.getPaymentStatus())) {
+                            log.info("Transaction {} already COMPLETED in DB by racing leg with invoice {}",
+                                    reloaded.getTransactionId(), reloaded.getFiccadoInvoiceNumber());
+                            return new SyncOutcome(SyncResultType.SUCCESS, "Already synchronized");
+                        }
+                        if (reloaded != null) {
+                            reloaded.setPaymentStatus(PaymentStatus.COMPLETED.name());
+                            reloaded.setSyncStatus("SYNCED_TO_FICCADO_DATA");
+                            reloaded.setFiccadoInvoiceNumber(result.invoiceNumber());
+                            reloaded.setFiccadoSaleId(result.saleId());
+                            transactionRepository.saveAndFlush(reloaded);
+                            saveOutboxEvent(reloaded, "COMPLETED", null);
+                            return new SyncOutcome(SyncResultType.SUCCESS, "Synchronized with invoice " + result.invoiceNumber());
+                        }
+                    }
+                    throw ex;
+                }
             }
 
         } catch (HttpClientErrorException.Conflict conflictEx) {
@@ -166,15 +189,38 @@ public class FiccadoDataSyncService {
             return new SyncOutcome(SyncResultType.TRANSIENT_FAILURE, transientEx.getMessage());
 
         } catch (Exception ex) {
+            if (isOptimisticLockException(ex)) {
+                log.info("Optimistic lock collision in executeSyncSale outer catch for tx {}. Reloading...", tx.getTransactionId());
+                PaymentTransaction reloaded = transactionRepository.findById(inputTx.getId()).orElse(null);
+                if (reloaded != null && "COMPLETED".equals(reloaded.getPaymentStatus())) {
+                    log.info("Transaction {} already COMPLETED in DB by racing leg with invoice {}",
+                            reloaded.getTransactionId(), reloaded.getFiccadoInvoiceNumber());
+                    return new SyncOutcome(SyncResultType.SUCCESS, "Already synchronized");
+                }
+            }
             log.error("Unexpected error during sale synchronization for transaction {}: {}",
                     tx.getTransactionId(), ex.getMessage(), ex);
-            tx.setSyncStatus("RETRY_QUEUED");
-            tx.setFailureReason(ex.getMessage());
-            transactionRepository.save(tx);
+            try {
+                tx.setSyncStatus("RETRY_QUEUED");
+                tx.setFailureReason(ex.getMessage());
+                transactionRepository.save(tx);
+            } catch (Exception ignored) {}
             return new SyncOutcome(SyncResultType.TRANSIENT_FAILURE, ex.getMessage());
         }
 
         return new SyncOutcome(SyncResultType.TRANSIENT_FAILURE, "Unknown sync failure");
+    }
+
+    public static boolean isOptimisticLockException(Throwable t) {
+        while (t != null) {
+            if (t instanceof org.springframework.orm.ObjectOptimisticLockingFailureException
+                    || t instanceof jakarta.persistence.OptimisticLockException
+                    || t instanceof org.hibernate.StaleObjectStateException) {
+                return true;
+            }
+            t = t.getCause();
+        }
+        return false;
     }
 
     public void saveOutboxEvent(PaymentTransaction tx, String status, String reason) {

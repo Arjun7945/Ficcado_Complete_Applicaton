@@ -24,8 +24,6 @@ public class PublicProductDto {
             String type,
             String category,
             BigDecimal price,
-            BigDecimal rating,
-            Integer reviews,
             List<String> sizes,
             Map<String, Boolean> sizeStock,
             List<String> colors,
@@ -41,13 +39,13 @@ public class PublicProductDto {
             List<String> tags
     ) {
         public PublicProductResponse(Long id, String name, String slug, String type, String category,
-                                     BigDecimal price, BigDecimal rating, Integer reviews,
+                                     BigDecimal price,
                                      List<String> sizes, Map<String, Boolean> sizeStock,
                                      List<String> colors, String desc, String description,
                                      String img, String flatImg, List<String> images,
                                      boolean inStock, boolean featured, boolean active,
                                      Integer sortOrder) {
-            this(id, name, slug, type, category, price, rating, reviews, sizes, sizeStock,
+            this(id, name, slug, type, category, price, sizes, sizeStock,
                  colors, desc, description, img, flatImg, images, inStock, featured, active,
                  sortOrder, List.of());
         }
@@ -62,18 +60,6 @@ public class PublicProductDto {
             String description,
             Integer sortOrder,
             long productCount
-    ) {}
-
-    public record PublicReviewResponse(
-            String id,
-            Long productId,
-            String author,
-            int rating,
-            String date,
-            String title,
-            String comment,
-            boolean verified,
-            String sizeBought
     ) {}
 
     public record ApiResponse<T>(

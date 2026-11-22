@@ -1,0 +1,18 @@
+[2026-11-22T17:32:22.105Z] COMMAND: node scripts/final/f-b5a.mjs
+[2026-11-22T17:32:22.108Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T17:32:22.108Z] GIT_STATUS_COUNT: 242
+[2026-11-22T17:32:22.108Z] START_TIME: 2026-11-22T17:32:21.937Z
+[2026-11-22T17:32:22.108Z] CHECK_ID: F-B5a - Variable Coverage Diff (B-CHECK-1)
+[2026-11-22T17:32:22.109Z] ======================================================================
+[2026-11-22T17:32:22.109Z] Evaluating environment variable coverage between code and templates...
+[2026-11-22T17:32:22.111Z] Total distinct variables in templates: 118
+[2026-11-22T17:32:22.111Z] [ASSERT] B1-variable-inventory.txt exists -> PASS
+[2026-11-22T17:32:22.111Z] Variables scanned from code: 54 (Required in prod: 15)
+[2026-11-22T17:32:22.111Z] 
+--- Missing Required Variables Diff ---
+[2026-11-22T17:32:22.111Z] DIFF IS EMPTY: All required production variables read by code exist in the templates.
+[2026-11-22T17:32:22.111Z] [ASSERT] Zero required production variables missing from templates -> PASS
+[2026-11-22T17:32:22.111Z] ======================================================================
+[2026-11-22T17:32:22.111Z] END_TIME: 2026-11-22T17:32:22.111Z
+[2026-11-22T17:32:22.111Z] DURATION_MS: 174
+[2026-11-22T17:32:22.111Z] FINAL_VERDICT: PASS

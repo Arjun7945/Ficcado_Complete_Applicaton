@@ -1,0 +1,55 @@
+[2026-11-22T18:27:37.458Z] COMMAND: node scripts/final/f-d4.mjs
+[2026-11-22T18:27:37.459Z] GIT_HEAD: 0065039bce20cc3711e6a98daa7fc756be595229
+[2026-11-22T18:27:37.459Z] GIT_STATUS_COUNT: 278
+[2026-11-22T18:27:37.459Z] START_TIME: 2026-11-22T18:27:37.323Z
+[2026-11-22T18:27:37.459Z] CHECK_ID: F-D4 - Gateway smoke test (Playwright customer journey)
+[2026-11-22T18:27:37.459Z] ======================================================================
+[2026-11-22T18:27:37.459Z] Evaluating Gateway smoke test per §D4 & F-D4...
+
+[2026-11-22T18:27:37.459Z] --- 1. Probing Gateway and Frontend Services ---
+[2026-11-22T18:27:37.480Z] Gateway health endpoint http://localhost:8000/health status: 200
+[2026-11-22T18:27:37.481Z] [ASSERT] Gateway is UP and reachable on http://localhost:8000 -> PASS
+[2026-11-22T18:27:37.484Z] Frontend account endpoint http://localhost:3000/account status: 200
+[2026-11-22T18:27:37.484Z] [ASSERT] Frontend is UP and reachable on http://localhost:3000 -> PASS
+[2026-11-22T18:27:37.484Z] 
+--- 2. Checking Upstream Mock Container (ficcado-mock-upstream) ---
+[2026-11-22T18:27:37.560Z] ficcado-mock-upstream running state: true
+[2026-11-22T18:27:37.560Z] 
+--- 3. Executing Playwright E2E User Journey (tests/e2e/playwright-e2e.mjs) ---
+[2026-11-22T18:27:37.560Z] Command: node tests/e2e/playwright-e2e.mjs
+[2026-11-22T18:28:10.582Z] 
+--- E2E Test Execution Output ---
+[2026-11-22T18:28:10.582Z] [2026-11-22T18:27:37.874Z] Starting Playwright End-to-End verification test...
+[2026-11-22T18:27:37.875Z] Test User Details: Name=Playwright Test User, Email=pw_e2e_1795372057875@example.test, Phone=9951911036
+[2026-11-22T18:27:37.875Z] Launching Playwright Chromium Headless...
+[2026-11-22T18:27:38.047Z] Step 1: Register New Customer Through Account UI...
+[2026-11-22T18:27:40.802Z] Registration HTTP response status: 200
+[2026-11-22T18:27:40.935Z] Step 2: Cookie Attributes & Client Storage Audit...
+[2026-11-22T18:27:40.937Z] Session cookie found: HttpOnly=true, SameSite=Lax
+[2026-11-22T18:27:40.941Z] PASS: Zero JWT token in browser localStorage/sessionStorage
+[2026-11-22T18:27:40.941Z] Step 3: Browse Catalog & Add Item to Server Cart...
+[2026-11-22T18:27:41.681Z] Add to cart status: 200
+[2026-11-22T18:27:41.681Z] Step 4: Multi-Tab Cart Synchronization...
+[2026-11-22T18:27:42.562Z] Tab 2 server cart item count: 4
+[2026-11-22T18:27:42.566Z] Step 5: Checkout & Payment Verification...
+[2026-11-22T18:28:08.695Z] Create payment order status: 200, orderId: order_e2e_1795372088693
+[2026-11-22T18:28:08.727Z] Payment verify status: 200, verified: true, invoice: INV-E2E-1795372088701
+[2026-11-22T18:28:08.727Z] Step 6: Confirm Order Visible in CRM Admin...
+[2026-11-22T18:28:08.853Z] Sale with invoice INV-E2E-1795372088701 confirmed in CRM: true
+[2026-11-22T18:28:08.854Z] Step 7: Logout & Invalidation Replay Protection...
+[2026-11-22T18:28:08.884Z] Replay with logged-out cookie status: 401 (expected: 401)
+[2026-11-22T18:28:10.567Z] E2E TEST RESULT: SUCCESS - All assertions passed
+
+[2026-11-22T18:28:10.582Z] [ASSERT] Step 1: Customer registration through Account UI passed -> PASS
+[2026-11-22T18:28:10.582Z] [ASSERT] Step 2a: Session cookie verified HttpOnly -> PASS
+[2026-11-22T18:28:10.582Z] [ASSERT] Step 2b: Zero tokens in browser client storage verified -> PASS
+[2026-11-22T18:28:10.582Z] [ASSERT] Step 3: Catalog browse and server-side cart add passed -> PASS
+[2026-11-22T18:28:10.582Z] [ASSERT] Step 4: Multi-tab cart synchronization passed -> PASS
+[2026-11-22T18:28:10.582Z] [ASSERT] Step 5: Checkout & Razorpay payment verification passed -> PASS
+[2026-11-22T18:28:10.582Z] [ASSERT] Step 6: CRM database order record visibility verified -> PASS
+[2026-11-22T18:28:10.582Z] [ASSERT] Step 7: Logout and session replay rejection (401) verified -> PASS
+[2026-11-22T18:28:10.582Z] [ASSERT] Overall Playwright E2E suite completed with SUCCESS -> PASS
+[2026-11-22T18:28:10.582Z] ======================================================================
+[2026-11-22T18:28:10.582Z] END_TIME: 2026-11-22T18:28:10.582Z
+[2026-11-22T18:28:10.582Z] DURATION_MS: 33259
+[2026-11-22T18:28:10.582Z] FINAL_VERDICT: PASS

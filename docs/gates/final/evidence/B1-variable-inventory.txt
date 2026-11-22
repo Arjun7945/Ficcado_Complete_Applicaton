@@ -1,0 +1,81 @@
+VARIABLE_NAME	SERVICE	FILE_LINE	REQUIRED/OPTIONAL	DEFAULT_OR_PLACEHOLDER	IS_SECRET	DESCRIPTION
+PORT	CRM-Backend	crm/backend/.../application.yaml:4	OPTIONAL	8081	NO	HTTP server port
+SPRING_PROFILES_ACTIVE	CRM-Backend	crm/backend/.../SecurityPropertiesValidator.java:96	REQUIRED	prod	NO	Active Spring profile (prod/dev/test)
+DB_URL	CRM-Backend	crm/backend/.../application.yaml:12	OPTIONAL	jdbc:postgresql://localhost:5432/ficcado_data	NO	PostgreSQL JDBC connection URL
+DB_USERNAME	CRM-Backend	crm/backend/.../application.yaml:13	OPTIONAL	postgres	NO	PostgreSQL database username
+DB_PASSWORD	CRM-Backend	crm/backend/.../SecurityPropertiesValidator.java:70	REQUIRED	CHANGE_ME_DB_PASSWORD	YES	PostgreSQL database password
+HIKARI_MAX_POOL_SIZE	CRM-Backend	crm/backend/.../application.yaml:15	OPTIONAL	30	NO	HikariCP maximum connection pool size
+HIKARI_MIN_IDLE	CRM-Backend	crm/backend/.../application.yaml:16	OPTIONAL	5	NO	HikariCP minimum idle connections
+REDIS_HOST	CRM-Backend	crm/backend/.../application.yaml:27	OPTIONAL	localhost	NO	Redis cache host (port 6379)
+REDIS_PORT	CRM-Backend	crm/backend/.../application.yaml:28	OPTIONAL	6379	NO	Redis cache port
+REDIS_SESSION_HOST	CRM-Backend	crm/backend/.../application.yaml:45	OPTIONAL	localhost	NO	Redis session host (port 6380)
+REDIS_SESSION_PORT	CRM-Backend	crm/backend/.../application.yaml:46	OPTIONAL	6380	NO	Redis session port
+REDIS_SESSION_PASSWORD	CRM-Backend	crm/backend/.../SecurityPropertiesValidator.java:74	REQUIRED	CHANGE_ME_REDIS_SESSION_PASSWORD	YES	Redis session authentication password
+JWT_SECRET	CRM-Backend	crm/backend/.../SecurityPropertiesValidator.java:66	REQUIRED	CHANGE_ME_JWT_SECRET_MIN_32_BYTES	YES	HMAC-SHA256 signing secret for admin JWT
+JWT_EXPIRATION_MS	CRM-Backend	crm/backend/.../application.yaml:34	OPTIONAL	86400000	NO	Admin JWT token lifetime in milliseconds (24h)
+GATEWAY_SHARED_SECRET	CRM-Backend	crm/backend/.../SecurityPropertiesValidator.java:78	REQUIRED	CHANGE_ME_GATEWAY_SHARED_SECRET	YES	Shared secret for X-Gateway-Secret header validation
+INTERNAL_API_KEY	CRM-Backend	crm/backend/.../SecurityPropertiesValidator.java:82	REQUIRED	CHANGE_ME_INTERNAL_API_KEY	YES	Internal microservice API key for inter-service RPC
+BOOTSTRAP_ADMIN_EMAIL	CRM-Backend	crm/backend/.../application.yaml:40	OPTIONAL	admin@ficcado.com	NO	One-time initial CRM superadmin email
+BOOTSTRAP_ADMIN_PASSWORD	CRM-Backend	crm/backend/.../application.yaml:41	OPTIONAL	CHANGE_ME_ADMIN_PASSWORD	YES	One-time initial CRM superadmin password
+CORS_ALLOWED_ORIGINS	CRM-Backend	crm/backend/.../application.yaml:37	OPTIONAL	http://localhost:3000	NO	Allowed CORS origin URLs for CRM API
+PUBLIC_SITE_ORIGIN	CRM-Backend	crm/backend/.../application.yaml:38	OPTIONAL	http://localhost:3000	NO	Public website origin URL for customer links
+SESSION_IDLE_TIMEOUT_SECONDS	CRM-Backend	crm/backend/.../application.yaml:49	OPTIONAL	1800	NO	Customer sliding session idle timeout in seconds (30m)
+SESSION_COOKIE_SECURE	CRM-Backend	crm/backend/.../application.yaml:50	OPTIONAL	true	NO	Secure flag on session cookie (true in production HTTPS)
+PORT	Website-Data	website/backend/.../application.yaml:4	OPTIONAL	8082	NO	HTTP server port
+SPRING_PROFILES_ACTIVE	Website-Data	website/backend/.../SecurityPropertiesValidator.java:66	REQUIRED	prod	NO	Active Spring profile (prod/dev/test)
+DB_URL	Website-Data	website/backend/.../application.yaml:12	OPTIONAL	jdbc:postgresql://localhost:5433/ficcado_website_data	NO	PostgreSQL JDBC connection URL
+DB_USERNAME	Website-Data	website/backend/.../application.yaml:13	OPTIONAL	postgres	NO	PostgreSQL database username
+DB_PASSWORD	Website-Data	website/backend/.../SecurityPropertiesValidator.java:50	REQUIRED	CHANGE_ME_DB_PASSWORD	YES	PostgreSQL database password
+HIKARI_MAX_POOL_SIZE	Website-Data	website/backend/.../application.yaml:15	OPTIONAL	15	NO	HikariCP maximum connection pool size
+HIKARI_MIN_IDLE	Website-Data	website/backend/.../application.yaml:16	OPTIONAL	2	NO	HikariCP minimum idle connections
+RABBITMQ_HOST	Website-Data	website/backend/.../application.yaml:25	OPTIONAL	localhost	NO	RabbitMQ message broker host
+RABBITMQ_PORT	Website-Data	website/backend/.../application.yaml:26	OPTIONAL	5672	NO	RabbitMQ message broker port
+RABBITMQ_USER	Website-Data	website/backend/.../application.yaml:27	OPTIONAL	ficcado_rabbit	NO	RabbitMQ default user
+RABBITMQ_PASSWORD	Website-Data	website/backend/.../application.yaml:28	REQUIRED	CHANGE_ME_RABBITMQ_PASSWORD	YES	RabbitMQ authentication password
+GATEWAY_SHARED_SECRET	Website-Data	website/backend/.../SecurityPropertiesValidator.java:52	REQUIRED	CHANGE_ME_GATEWAY_SHARED_SECRET	YES	Shared secret for X-Gateway-Secret header validation
+INTERNAL_API_KEY	Website-Data	website/backend/.../SecurityPropertiesValidator.java:56	REQUIRED	CHANGE_ME_INTERNAL_API_KEY	YES	Internal microservice API key for inter-service RPC
+PORT	Payment-Gateway	payment/backend/.../application.yaml:4	OPTIONAL	8083	NO	HTTP server port
+SPRING_PROFILES_ACTIVE	Payment-Gateway	payment/backend/.../SecurityPropertiesValidator.java:80	REQUIRED	prod	NO	Active Spring profile (prod/dev/test)
+DB_HOST	Payment-Gateway	payment/backend/.../application.yaml:12	OPTIONAL	localhost	NO	PostgreSQL database host
+DB_PORT	Payment-Gateway	payment/backend/.../application.yaml:12	OPTIONAL	5433	NO	PostgreSQL database port
+DB_NAME	Payment-Gateway	payment/backend/.../application.yaml:12	OPTIONAL	ficcado_payment_gateway_data	NO	PostgreSQL database name
+DB_USERNAME	Payment-Gateway	payment/backend/.../application.yaml:13	OPTIONAL	postgres	NO	PostgreSQL database username
+DB_PASSWORD	Payment-Gateway	payment/backend/.../SecurityPropertiesValidator.java:53	REQUIRED	CHANGE_ME_DB_PASSWORD	YES	PostgreSQL database password
+HIKARI_MAX_POOL_SIZE	Payment-Gateway	payment/backend/.../application.yaml:15	OPTIONAL	15	NO	HikariCP maximum connection pool size
+HIKARI_MIN_IDLE	Payment-Gateway	payment/backend/.../application.yaml:16	OPTIONAL	5	NO	HikariCP minimum idle connections
+RABBITMQ_HOST	Payment-Gateway	payment/backend/.../application.yaml:23	OPTIONAL	localhost	NO	RabbitMQ message broker host
+RABBITMQ_PORT	Payment-Gateway	payment/backend/.../application.yaml:24	OPTIONAL	5672	NO	RabbitMQ message broker port
+RABBITMQ_USER	Payment-Gateway	payment/backend/.../application.yaml:25	OPTIONAL	ficcado_rabbit	NO	RabbitMQ default user
+RABBITMQ_PASSWORD	Payment-Gateway	payment/backend/.../application.yaml:26	REQUIRED	CHANGE_ME_RABBITMQ_PASSWORD	YES	RabbitMQ authentication password
+RAZORPAY_KEY_ID	Payment-Gateway	payment/backend/.../application.yaml:29	REQUIRED	CHANGE_ME_RAZORPAY_KEY_ID	NO	Razorpay API Key ID (rzp_live_* or rzp_test_*)
+RAZORPAY_KEY_SECRET	Payment-Gateway	payment/backend/.../SecurityPropertiesValidator.java:65	REQUIRED	CHANGE_ME_RAZORPAY_KEY_SECRET	YES	Razorpay API Key Secret
+RAZORPAY_WEBHOOK_SECRET	Payment-Gateway	payment/backend/.../SecurityPropertiesValidator.java:69	REQUIRED	CHANGE_ME_RAZORPAY_WEBHOOK_SECRET	YES	Razorpay Webhook HMAC-SHA256 signature secret
+GATEWAY_SHARED_SECRET	Payment-Gateway	payment/backend/.../SecurityPropertiesValidator.java:57	REQUIRED	CHANGE_ME_GATEWAY_SHARED_SECRET	YES	Shared secret for X-Gateway-Secret header validation
+INTERNAL_API_KEY	Payment-Gateway	payment/backend/.../SecurityPropertiesValidator.java:61	REQUIRED	CHANGE_ME_INTERNAL_API_KEY	YES	Internal microservice API key for inter-service RPC
+FICCADO_DATA_URL	Payment-Gateway	payment/backend/.../application.yaml:37	OPTIONAL	http://localhost:8081	NO	CRM Backend URL for internal stock deduction and sales recording
+WEBSITE_DATA_URL	Payment-Gateway	payment/backend/.../application.yaml:39	OPTIONAL	http://localhost:8082	NO	Website Data URL for cart clearing
+FICCADO_DATA_UPSTREAM	Gateway	infra/gateway/nginx.conf.template:15	OPTIONAL	host.docker.internal:8081	NO	CRM Backend upstream host:port
+FICCADO_WEBSITE_DATA_UPSTREAM	Gateway	infra/gateway/nginx.conf.template:16	OPTIONAL	host.docker.internal:8082	NO	Website Data backend upstream host:port
+FICCADO_PAYMENT_DATA_UPSTREAM	Gateway	infra/gateway/nginx.conf.template:17	OPTIONAL	host.docker.internal:8083	NO	Payment Gateway backend upstream host:port
+FICCADO_GATEWAY_SHARED_SECRET	Gateway	infra/gateway/nginx.conf.template:21	REQUIRED	CHANGE_ME_GATEWAY_SHARED_SECRET	YES	Gateway secret forwarded in X-Gateway-Secret header to backends
+NODE_ENV	Website-Frontend	website/frontend/next.config.ts:1	OPTIONAL	production	NO	Node runtime environment (production/development)
+NEXT_PUBLIC_GATEWAY_URL	Website-Frontend	website/frontend/.../config.ts:2	OPTIONAL	http://localhost:8000	NO	Public API Gateway base URL for browser API calls
+NEXT_PUBLIC_SITE_URL	Website-Frontend	website/frontend/next.config.ts:3	OPTIONAL	https://www.ficcado.com	NO	Canonical public website URL
+NEXT_PUBLIC_WHATSAPP_NUMBER	Website-Frontend	website/frontend/next.config.ts:2	OPTIONAL	916282000729	NO	Public WhatsApp support contact number
+NEXT_PUBLIC_PRIVACY_EMAIL	Website-Frontend	website/frontend/next.config.ts:4	OPTIONAL	support@ficcado.com	NO	Public privacy policy contact email
+NODE_ENV	CRM-Frontend	crm/ficcado_crm_app/lib/auth.ts:10	OPTIONAL	production	NO	Node runtime environment (production/development)
+NEXT_PUBLIC_API_URL	CRM-Frontend	crm/ficcado_crm_app/.../apiClient.ts:1	OPTIONAL	http://localhost:8081	NO	CRM backend API URL
+JWT_SECRET	CRM-Frontend	crm/ficcado_crm_app/lib/auth.ts:1	REQUIRED	CHANGE_ME_JWT_SECRET_MIN_32_BYTES	YES	JWT secret used for CRM Next.js middleware token verification
+POSTGRES_USER	Infra	infra/docker-compose.yml:12	OPTIONAL	postgres	NO	PostgreSQL container root user
+POSTGRES_PASSWORD	Infra	infra/docker-compose.yml:13	REQUIRED	CHANGE_ME_POSTGRES_ROOT_PASSWORD	YES	PostgreSQL container root password
+POSTGRES_DB	Infra	infra/docker-compose.yml:14	OPTIONAL	postgres	NO	Default container database name
+WEBSITE_DB_NAME	Infra	infra/docker-compose.yml:15	OPTIONAL	ficcado_website_data	NO	Website database name
+WEBSITE_DB_USER	Infra	infra/docker-compose.yml:16	OPTIONAL	ficcado_website_user	NO	Website database user
+WEBSITE_DB_PASSWORD	Infra	infra/docker-compose.yml:17	REQUIRED	CHANGE_ME_DB_PASSWORD	YES	Website database password
+PAYMENT_DB_NAME	Infra	infra/docker-compose.yml:18	OPTIONAL	ficcado_payment_gateway_data	NO	Payment database name
+PAYMENT_DB_USER	Infra	infra/docker-compose.yml:19	OPTIONAL	ficcado_payment_user	NO	Payment database user
+PAYMENT_DB_PASSWORD	Infra	infra/docker-compose.yml:20	REQUIRED	CHANGE_ME_DB_PASSWORD	YES	Payment database password
+REDIS_SESSION_PASSWORD	Infra	infra/docker-compose.yml:49	REQUIRED	CHANGE_ME_REDIS_SESSION_PASSWORD	YES	Redis session container password (requirepass)
+REDIS_CACHE_PASSWORD	Infra	infra/docker-compose.yml:78	REQUIRED	CHANGE_ME_REDIS_CACHE_PASSWORD	YES	Redis cache container password (requirepass)
+RABBITMQ_USER	Infra	infra/docker-compose.yml:104	OPTIONAL	ficcado_rabbit	NO	RabbitMQ container default user
+RABBITMQ_PASSWORD	Infra	infra/docker-compose.yml:105	REQUIRED	CHANGE_ME_RABBITMQ_PASSWORD	YES	RabbitMQ container password

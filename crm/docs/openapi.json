@@ -2782,6 +2782,414 @@
         }
       }
     },
+    "/api/public/products/{itemId}/thumbnail" : {
+      "get" : {
+        "tags" : [ "Public Item Images" ],
+        "summary" : "Stream primary thumbnail image for an item",
+        "operationId" : "getItemThumbnail",
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "If-None-Match",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/items/{itemId}/thumbnail" : {
+      "get" : {
+        "tags" : [ "Public Item Images" ],
+        "summary" : "Stream primary thumbnail image for an item",
+        "operationId" : "getItemThumbnail_1",
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "If-None-Match",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/products/{itemId}/thumb" : {
+      "get" : {
+        "tags" : [ "Public Item Images" ],
+        "summary" : "Stream primary thumbnail image for an item",
+        "operationId" : "getItemThumbnail_2",
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "If-None-Match",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/items/{itemId}/thumb" : {
+      "get" : {
+        "tags" : [ "Public Item Images" ],
+        "summary" : "Stream primary thumbnail image for an item",
+        "operationId" : "getItemThumbnail_3",
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "If-None-Match",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/items/{itemId}/images/{imageId}/thumb" : {
+      "get" : {
+        "tags" : [ "Public Item Images" ],
+        "summary" : "Stream thumbnail image binary for an item image with IDOR check",
+        "operationId" : "getThumbImage",
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "imageId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "If-None-Match",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/products/{itemId}/images/{imageId}/thumb" : {
+      "get" : {
+        "tags" : [ "Public Item Images" ],
+        "summary" : "Stream thumbnail image binary for an item image with IDOR check",
+        "operationId" : "getThumbImage_1",
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "imageId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "If-None-Match",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/items/{itemId}/images/{imageId}/thumbnail" : {
+      "get" : {
+        "tags" : [ "Public Item Images" ],
+        "summary" : "Stream thumbnail image binary for an item image with IDOR check",
+        "operationId" : "getThumbImage_2",
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "imageId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "If-None-Match",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/products/{itemId}/images/{imageId}/thumbnail" : {
+      "get" : {
+        "tags" : [ "Public Item Images" ],
+        "summary" : "Stream thumbnail image binary for an item image with IDOR check",
+        "operationId" : "getThumbImage_3",
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "imageId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "If-None-Match",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/products/{itemId}/images/{imageId}/full" : {
+      "get" : {
+        "tags" : [ "Public Item Images" ],
+        "summary" : "Stream full-resolution image binary for an item image with IDOR check",
+        "operationId" : "getFullImage",
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "imageId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "If-None-Match",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/items/{itemId}/images/{imageId}/full" : {
+      "get" : {
+        "tags" : [ "Public Item Images" ],
+        "summary" : "Stream full-resolution image binary for an item image with IDOR check",
+        "operationId" : "getFullImage_1",
+        "parameters" : [ {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "imageId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "If-None-Match",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/products/{id}" : {
       "get" : {
         "tags" : [ "Public Catalog (Storefront)" ],
@@ -2803,34 +3211,6 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponsePublicProductResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/public/products/{id}/reviews" : {
-      "get" : {
-        "tags" : [ "Public Catalog (Storefront)" ],
-        "summary" : "Get public verified reviews for a product",
-        "operationId" : "getProductReviews",
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListPublicReviewResponse"
                 }
               }
             }
@@ -5365,13 +5745,6 @@
           "price" : {
             "type" : "number"
           },
-          "rating" : {
-            "type" : "number"
-          },
-          "reviews" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
           "sizes" : {
             "type" : "array",
             "items" : {
@@ -5439,57 +5812,6 @@
             "$ref" : "#/components/schemas/PublicProductResponse"
           },
           "message" : {
-            "type" : "string"
-          }
-        }
-      },
-      "ApiResponseListPublicReviewResponse" : {
-        "type" : "object",
-        "properties" : {
-          "success" : {
-            "type" : "boolean"
-          },
-          "data" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PublicReviewResponse"
-            }
-          },
-          "message" : {
-            "type" : "string"
-          }
-        }
-      },
-      "PublicReviewResponse" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "productId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "author" : {
-            "type" : "string"
-          },
-          "rating" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "date" : {
-            "type" : "string"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "comment" : {
-            "type" : "string"
-          },
-          "verified" : {
-            "type" : "boolean"
-          },
-          "sizeBought" : {
             "type" : "string"
           }
         }

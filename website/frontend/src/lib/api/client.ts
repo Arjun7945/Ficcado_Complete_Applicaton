@@ -4,7 +4,6 @@
 // =============================================================================
 
 import { API_CONFIG } from './config';
-import { getCustomerToken } from './sessionToken';
 
 export interface ApiResponse<T = unknown> {
   success: boolean;
@@ -81,14 +80,11 @@ export async function apiClient<T>(
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
+    'X-Requested-With': 'XMLHttpRequest', // VW-010: Custom header on state-changing API requests
     ...((fetchOptions.headers as Record<string, string>) || {}),
   };
 
-  // Defense-in-depth: inject session Bearer token throughout the whole frontend
-  const token = getCustomerToken();
-  if (token && !headers['Authorization'] && !headers['authorization']) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
+  // VW-028: Session authentication strictly relies on ambient HttpOnly cookies (credentials: include)
 
   try {
     const res = await fetch(url, {

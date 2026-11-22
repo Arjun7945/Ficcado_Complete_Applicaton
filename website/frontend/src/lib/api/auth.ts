@@ -210,7 +210,7 @@ export async function getCustomerAddresses(): Promise<CustomerAddress[]> {
  */
 export async function addCustomerAddress(address: string, isDefault: boolean = false): Promise<CustomerAddress | null> {
   try {
-    const raw = await apiClient<any>(`${API_CONFIG.routes.customerProfile}/addresses`, {
+    const raw = await apiClient<{ id?: number; address?: string; isDefault?: boolean; addresses?: CustomerAddress[] }>(`${API_CONFIG.routes.customerProfile}/addresses`, {
       method: 'POST',
       body: JSON.stringify({ address, isDefault }),
     });
@@ -274,12 +274,20 @@ export async function getCustomerOrders(): Promise<CustomerOrder[]> {
   }
 }
 
-export async function logoutCustomer(): Promise<boolean> {
+export interface LogoutResult {
+  success: boolean;
+  warning?: string;
+}
+
+export async function logoutCustomer(): Promise<LogoutResult> {
   try {
-    await apiClient(`${API_CONFIG.routes.customerAuth}/logout`, { method: 'POST' });
-    return true;
+    const res = await apiClient<{ success?: boolean; warning?: string }>(
+      `${API_CONFIG.routes.customerAuth}/logout`,
+      { method: 'POST' }
+    );
+    return { success: true, warning: res?.warning };
   } catch {
-    return false;
+    return { success: false, warning: 'Session store unavailable' };
   }
 }
 

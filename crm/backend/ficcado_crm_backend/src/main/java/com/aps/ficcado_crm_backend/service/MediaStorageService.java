@@ -94,6 +94,20 @@ public class MediaStorageService {
         log.info("Cloudflare R2 MediaStorageService initialized — bucket: {}", bucketName);
     }
 
+    public boolean isR2Configured() {
+        return s3Client != null;
+    }
+
+    public record ProcessedImage(byte[] fullBytes, String fullMime, byte[] thumbBytes, String thumbMime) {}
+
+    public ProcessedImage processImage(MultipartFile file) throws IOException {
+        validateFile(file);
+        byte[] originalBytes = file.getBytes();
+        byte[] fullBytes = processToWebP(originalBytes, 0);
+        byte[] thumbBytes = processToWebP(originalBytes, THUMBNAIL_SIZE);
+        return new ProcessedImage(fullBytes, "image/webp", thumbBytes, "image/webp");
+    }
+
     /**
      * Upload an image file, generating both full-resolution and thumbnail versions.
      *
@@ -105,11 +119,8 @@ public class MediaStorageService {
         validateFile(file);
 
         if (s3Client == null) {
-            log.info("R2 s3Client is null — generating Base64 Data URL for local dev storage");
-            String base64 = Base64.getEncoder().encodeToString(file.getBytes());
-            String mime = file.getContentType() != null ? file.getContentType() : "image/webp";
-            String dataUrl = "data:" + mime + ";base64," + base64;
-            return new UploadResult(dataUrl, dataUrl);
+            log.info("R2 s3Client is not configured — image processing delegated to ImageStorageService");
+            return null;
         }
 
 

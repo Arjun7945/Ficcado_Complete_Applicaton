@@ -3,7 +3,6 @@ package com.aps.ficcado_crm_backend;
 import com.aps.ficcado_crm_backend.controller.PublicProductController;
 import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicCategoryResponse;
 import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicProductResponse;
-import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicReviewResponse;
 import com.aps.ficcado_crm_backend.service.PublicProductService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -49,8 +48,6 @@ class PublicProductControllerTest {
                 "T-Shirts",
                 "t-shirts",
                 new BigDecimal("699.00"),
-                new BigDecimal("4.90"),
-                27,
                 List.of("XS", "S", "M", "L", "XL"),
                 Map.of("XS", true, "S", true, "M", true, "L", false, "XL", false),
                 List.of("#DC2626"),
@@ -75,6 +72,7 @@ class PublicProductControllerTest {
         mockMvc.perform(get("/api/public/products")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "public, max-age=60, stale-while-revalidate=300"))
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].id").value(1))
                 .andExpect(jsonPath("$.data[0].name").value("CHOSEN"))
@@ -122,33 +120,6 @@ class PublicProductControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.slug").value("chosen"));
-    }
-
-    @Test
-    @DisplayName("GET /api/public/products/{id}/reviews returns list of reviews")
-    void getProductReviews_returnsReviews() throws Exception {
-        PublicReviewResponse review = new PublicReviewResponse(
-                "rev-1",
-                1L,
-                "John D.",
-                5,
-                "2026-10-20T00:00:00Z",
-                "Verified Purchase",
-                "Amazing fabric!",
-                true,
-                "M"
-        );
-
-        when(publicProductService.getPublicReviewsForItem(1L))
-                .thenReturn(List.of(review));
-
-        mockMvc.perform(get("/api/public/products/1/reviews")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data[0].author").value("John D."))
-                .andExpect(jsonPath("$.data[0].rating").value(5))
-                .andExpect(jsonPath("$.data[0].verified").value(true));
     }
 
     @Test

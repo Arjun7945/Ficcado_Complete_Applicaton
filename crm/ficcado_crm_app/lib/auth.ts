@@ -27,6 +27,9 @@ export interface SessionAdmin {
 /** Get the JWT signing secret synchronized with backend. */
 function getJwtSecret(): string {
   if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable is required in production');
+  }
   return 'ficcado-jwt-secret-key-32-bytes-minimum-length-for-hs256!';
 }
 
@@ -38,14 +41,15 @@ export function signJwt(payload: SessionAdmin): string {
 /** Verify and decode a JWT. Returns null if invalid or expired. */
 export function verifyJwt(token: string): SessionAdmin | null {
   try {
-    const decoded = jwt.verify(token, getJwtSecret()) as any;
+    const decoded = jwt.verify(token, getJwtSecret()) as Record<string, unknown>;
     if (!decoded) return null;
+    const roleStr = typeof decoded.role === 'string' ? decoded.role.toLowerCase() : '';
     return {
-      id: decoded.sub || decoded.id || '',
-      username: decoded.email || decoded.username || '',
-      name: decoded.adminName || decoded.name || 'Admin',
-      email: decoded.email || '',
-      role: (decoded.role?.toLowerCase() === 'superadmin' ? 'superadmin' : 'admin'),
+      id: String(decoded.sub || decoded.id || ''),
+      username: String(decoded.email || decoded.username || ''),
+      name: String(decoded.adminName || decoded.name || 'Admin'),
+      email: String(decoded.email || ''),
+      role: (roleStr === 'superadmin' ? 'superadmin' : 'admin'),
     };
   } catch {
     return null;

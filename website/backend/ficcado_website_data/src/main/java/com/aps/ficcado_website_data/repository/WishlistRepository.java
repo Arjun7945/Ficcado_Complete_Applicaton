@@ -19,6 +19,13 @@ public interface WishlistRepository extends JpaRepository<WishlistItem, Long> {
 
     long countByCustomerId(Long customerId);
 
+    /**
+     * Acquires a PostgreSQL transaction-level advisory lock scoped to customerId.
+     * Prevents concurrent check-then-act race conditions across all instances.
+     */
+    @Query(value = "SELECT 1 FROM (SELECT pg_advisory_xact_lock(:customerId)) t", nativeQuery = true)
+    Integer acquireAdvisoryLock(@Param("customerId") Long customerId);
+
     @Modifying
     @Query("DELETE FROM WishlistItem w WHERE w.customerId = :customerId AND w.itemId = :itemId")
     void deleteByCustomerIdAndItemId(@Param("customerId") Long customerId, @Param("itemId") Long itemId);

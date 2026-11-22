@@ -64,7 +64,6 @@ Ficcado was founded in 2024 by three close friends who refused to accept paper-t
 - Availability: ${p.inStock ? 'In Stock (Live Drop)' : 'Coming Soon / Prototyping'}
 - Available Sizes: ${p.sizes ? p.sizes.join(', ') : 'Standard'}
 - Colors: ${p.colors ? p.colors.join(', ') : 'Standard'}
-- Rating: ${p.rating || 0}/5 (${p.reviews || 0} reviews)
 - Description: ${p.desc || p.description || 'Signature unisex streetwear.'}
 - Storefront Link: ${siteUrl}/categories/${p.category}
 

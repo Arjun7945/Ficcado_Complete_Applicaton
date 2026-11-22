@@ -10,8 +10,8 @@ class PiiMaskingConverterTest {
     @Test
     @DisplayName("Email: masks email addresses preserving first 2 characters and domain")
     void testEmailMasking() {
-        assertThat(PiiMaskingConverter.mask("User logged in with email: arjun7945@gmail.com"))
-                .isEqualTo("User logged in with email: ar***@gmail.com");
+        assertThat(PiiMaskingConverter.mask("User logged in with email: customer7945@gmail.com"))
+                .isEqualTo("User logged in with email: cu***@gmail.com");
 
         assertThat(PiiMaskingConverter.mask("Customer email a@ficcado.in registered"))
                 .isEqualTo("Customer email a***@ficcado.in registered");

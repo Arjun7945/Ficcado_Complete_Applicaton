@@ -23,7 +23,7 @@ public class InternalNotificationController {
 
     private final OrderNotificationService orderNotificationService;
 
-    @Value("${app.internal.api-key:ficcado-internal-service-secret-key-change-in-prod}")
+    @Value("${app.internal.api-key:}")
     private String internalApiKey;
 
     @PostMapping("/order-status")

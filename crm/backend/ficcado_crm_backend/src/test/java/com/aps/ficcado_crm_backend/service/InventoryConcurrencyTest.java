@@ -59,6 +59,9 @@ class InventoryConcurrencyTest {
     @Mock
     private ActivityLogService activityLogService;
 
+    @Mock
+    private PublicProductService publicProductService;
+
     @InjectMocks
     private InventoryService inventoryService;
 

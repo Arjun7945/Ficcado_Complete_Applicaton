@@ -40,6 +40,7 @@ EOSQL
 }
 
 # 1. Application Databases
+init_database_and_user "${CRM_DB_NAME:-ficcado_data}" "${CRM_DB_USER:-ficcado_crm_user}" "${CRM_DB_PASSWORD:-crm_pass_change_me}"
 init_database_and_user "${WEBSITE_DB_NAME:-ficcado_website_data}" "${WEBSITE_DB_USER:-ficcado_website_user}" "${WEBSITE_DB_PASSWORD:-website_pass_change_me}"
 init_database_and_user "${PAYMENT_DB_NAME:-ficcado_payment_gateway_data}" "${PAYMENT_DB_USER:-ficcado_payment_user}" "${PAYMENT_DB_PASSWORD:-payment_pass_change_me}"
 

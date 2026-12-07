@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **CRM database moved to Docker PostgreSQL (ADR-007)**: `ficcado_data` is now provisioned in `ficcado-postgres` (port 5433) with a least-privilege `ficcado_crm_user` role; the CRM backend no longer depends on a host PostgreSQL on port 5432. New `CRM_DB_*` variables in infra env templates and `generate-env` scripts.
+- Website-Data and Payment datasource defaults now point to port 5433.
+
+### Fixed
+- CRM Redis cache connection now sends `REDIS_CACHE_PASSWORD` (the Docker cache instance requires authentication).
+
+---
+
 ## [1.0.0] - 2026-11-22 (Production Baseline)
 
 ### Added

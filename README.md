@@ -20,7 +20,7 @@ graph TD
     end
 
     subgraph Data Stores
-        CRM_BE -->|Port 5432| DB_CRM[(PostgreSQL ficcado_data)]
+        CRM_BE -->|Port 5433| DB_CRM[(PostgreSQL ficcado_data)]
         CRM_BE -->|Port 6380| REDIS_SESSION[(Redis Session Store)]
         CRM_BE -->|Port 6379| REDIS_CACHE[(Redis Catalog Cache)]
         WEB_BE -->|Port 5433| DB_WEB[(PostgreSQL ficcado_website_data)]
@@ -38,11 +38,11 @@ graph TD
 - **Node.js**: v20+ LTS
 - **Java SE Development Kit**: JDK 21 LTS
 - **Docker & Docker Compose**: v24+
-- **PostgreSQL**: Local instance on port 5432 or Docker on port 5433
+- **PostgreSQL**: Provided by Docker Compose (`ficcado-postgres`, host port 5433). No local PostgreSQL install is required.
 
 ### 2. Start Infrastructure
 ```bash
-# 1. Start Postgres, Redis (Session & Cache), RabbitMQ, and NGINX Gateway
+# 1. Start Postgres (all service DBs incl. CRM), Redis (Session & Cache), RabbitMQ, and NGINX Gateway
 cd infra
 docker compose up -d
 

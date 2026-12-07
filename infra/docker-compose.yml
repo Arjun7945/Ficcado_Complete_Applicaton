@@ -1,7 +1,7 @@
 services:
   # ── PostgreSQL (Port 5433 on host) ──────────────────────────────────────────
-  # Serves ficcado_website_data, ficcado_payment_gateway_data, and test databases.
-  # Developer's existing native PostgreSQL stays on 5432 (ficcado_data).
+  # Hosts ALL service databases: ficcado_data (CRM), ficcado_website_data,
+  # ficcado_payment_gateway_data, and the *_test databases. No host Postgres required.
   postgres:
     image: postgres:18.6-alpine
     container_name: ficcado-postgres
@@ -12,6 +12,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      CRM_DB_NAME: ${CRM_DB_NAME:-ficcado_data}
+      CRM_DB_USER: ${CRM_DB_USER:-ficcado_crm_user}
+      CRM_DB_PASSWORD: ${CRM_DB_PASSWORD}
       WEBSITE_DB_NAME: ${WEBSITE_DB_NAME:-ficcado_website_data}
       WEBSITE_DB_USER: ${WEBSITE_DB_USER:-ficcado_website_user}
       WEBSITE_DB_PASSWORD: ${WEBSITE_DB_PASSWORD}

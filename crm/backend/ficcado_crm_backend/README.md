@@ -4,7 +4,7 @@
 `ficcado_crm_backend` is the primary Spring Boot service providing product catalog management, inventory tracking, customer administration, and sales order fulfillment.
 
 - **Port**: `8081` (Default)
-- **Database**: PostgreSQL `ficcado_data` (Port 5432 / 5433)
+- **Database**: PostgreSQL `ficcado_data` in the Docker `ficcado-postgres` container (host port 5433, role `ficcado_crm_user`)
 - **Sessions**: Redis session store (Port 6380, sliding TTL 1800s)
 - **Catalog Cache**: Redis cache store (Port 6379, allkeys-lru)
 - **Environment Template**: `infra/env/crm.env.example`

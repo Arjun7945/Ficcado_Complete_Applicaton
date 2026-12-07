@@ -34,6 +34,7 @@ gen_b64url() {
 }
 
 DB_PASSWORD=$(gen_hex 24)
+CRM_DB_PASSWORD=$(gen_hex 24)
 REDIS_SESSION_PASS=$(gen_hex 24)
 REDIS_CACHE_PASS=$(gen_hex 24)
 RABBITMQ_PASS=$(gen_hex 24)
@@ -56,6 +57,7 @@ process_template() {
   local dst="$2"
 
   sed \
+    -e "s/CHANGE_ME_CRM_DB_PASSWORD/$CRM_DB_PASSWORD/g" \
     -e "s/CHANGE_ME_DB_PASSWORD/$DB_PASSWORD/g" \
     -e "s/CHANGE_ME_POSTGRES_ROOT_PASSWORD/$POSTGRES_ROOT_PASS/g" \
     -e "s/CHANGE_ME_REDIS_SESSION_PASSWORD/$REDIS_SESSION_PASS/g" \

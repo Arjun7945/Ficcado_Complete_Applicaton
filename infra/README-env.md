@@ -36,6 +36,7 @@ The following secrets are shared across multiple services. When configuring your
 | `INTERNAL_API_KEY` | CRM Backend, Website-Data Backend, Payment Backend | Secret validated on inter-service RPC endpoints via `X-Internal-Secret` / `X-API-Key`. |
 | `JWT_SECRET` | CRM Backend, CRM Frontend | HMAC-SHA256 signing secret for CRM Admin authentication. |
 | `DB_PASSWORD` / `POSTGRES_PASSWORD` | Infra (PostgreSQL), CRM Backend, Website-Data Backend, Payment Backend | Credentials for service database access. |
+| `CRM_DB_PASSWORD` | Infra (PostgreSQL `ficcado_crm_user`), CRM Backend (`DB_PASSWORD`) | Password of the least-privilege CRM database role in the Docker Postgres. |
 | `REDIS_SESSION_PASSWORD` | Infra (Redis Session Port 6380), CRM Backend | Password for Redis customer sliding session store. |
 | `REDIS_CACHE_PASSWORD` | Infra (Redis Cache Port 6379), CRM Backend | Password for Redis catalog cache store. |
 | `RABBITMQ_PASSWORD` | Infra (RabbitMQ Port 5672), Website-Data Backend, Payment Backend | Credentials for RabbitMQ event queue broker. |

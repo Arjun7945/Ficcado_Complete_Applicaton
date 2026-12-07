@@ -70,6 +70,15 @@ All microservices output structured JSON logs to standard output (`stdout`), for
 
 ## 4. Database Backup & Disaster Recovery Drill
 
+### 4.0 Provisioning Databases on an Existing Volume
+PostgreSQL only runs `/docker-entrypoint-initdb.d` scripts when the data volume is empty. After adding a service database (e.g. `ficcado_data` for the CRM, ADR-007) to an already-initialized volume, re-run the idempotent init script:
+```bash
+cd infra
+docker compose up -d postgres   # recreate the container so new CRM_DB_* env vars are visible
+docker compose exec -T postgres bash /docker-entrypoint-initdb.d/01-create-databases.sh
+```
+The script creates missing roles/databases and re-applies role passwords from the current env; existing data is preserved.
+
 ### 4.1 Automated Daily Backup Script
 ```bash
 #!/usr/bin/env bash

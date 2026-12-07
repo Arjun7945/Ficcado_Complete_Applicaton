@@ -45,6 +45,7 @@ function Get-SecureBase64Url([int]$bytes) {
 
 # Generated secrets for this rotation
 $dbPassword = Get-SecureHex 24            # 48 chars hex
+$crmDbPassword = Get-SecureHex 24         # 48 chars hex
 $redisSessionPass = Get-SecureHex 24      # 48 chars hex
 $redisCachePass = Get-SecureHex 24        # 48 chars hex
 $rabbitmqPass = Get-SecureHex 24          # 48 chars hex
@@ -66,6 +67,7 @@ if (-not (Test-Path $genDir)) {
 
 function Process-Template($templatePath, $outputPath) {
   $content = Get-Content $templatePath -Raw
+  $content = $content -replace "CHANGE_ME_CRM_DB_PASSWORD", $crmDbPassword
   $content = $content -replace "CHANGE_ME_DB_PASSWORD", $dbPassword
   $content = $content -replace "CHANGE_ME_POSTGRES_ROOT_PASSWORD", $postgresRootPass
   $content = $content -replace "CHANGE_ME_REDIS_SESSION_PASSWORD", $redisSessionPass

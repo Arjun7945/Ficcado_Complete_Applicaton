@@ -32,7 +32,7 @@ flowchart TD
     end
 
     subgraph State & Messaging Tier
-        DB_CRM[("PostgreSQL 5432<br/>ficcado_data")]
+        DB_CRM[("PostgreSQL 5433<br/>ficcado_data")]
         DB_WEB[("PostgreSQL 5433<br/>ficcado_website_data")]
         DB_PAY[("PostgreSQL 5433<br/>ficcado_payment_gateway_data")]
         
@@ -77,8 +77,7 @@ flowchart TD
 | `ficcado_crm_backend` | `8081` | Spring Boot 3.3.4 (Java 21) | Product catalog, inventory, customer master data, admin operations, and Redis sliding sessions. |
 | `ficcado_website_data` | `8082` | Spring Boot 3.3.4 (Java 21) | Customer server-side cart persistence, customer wishlists, and OTP challenges. |
 | `ficcado_payment_gateway_data` | `8083` | Spring Boot 3.3.4 (Java 21) | Razorpay checkout order generation, signature verification, webhook receiver, outbox relay. |
-| `ficcado-postgres` | `5433` (Container 5432) | PostgreSQL 18.6 Alpine | Relational database hosting `ficcado_website_data`, `ficcado_payment_gateway_data`, and test DBs. |
-| `host-postgres` | `5432` | PostgreSQL (Native) | Primary production database hosting `ficcado_data`. |
+| `ficcado-postgres` | `5433` (Container 5432) | PostgreSQL 18.6 Alpine | Relational database hosting all service databases: `ficcado_data` (CRM), `ficcado_website_data`, `ficcado_payment_gateway_data`, and test DBs. No host PostgreSQL is required. |
 | `ficcado-redis-session` | `6380` (Container 6379) | Redis 7.4.2 Alpine | Dedicated customer session store with AOF persistence (`appendfsync everysec`) and `noeviction` policy. |
 | `ficcado-redis-cache` | `6379` (Container 6379) | Redis 7.4.2 Alpine | Storefront catalog cache with LRU eviction (`allkeys-lru`) and memory ceiling of 256MB. |
 | `ficcado-rabbitmq` | `5672` (Mgmt: `15672`) | RabbitMQ 4.0.5 Alpine | Event broker for async order notifications, inventory sync events, and transactional messaging. |

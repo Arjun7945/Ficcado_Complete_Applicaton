@@ -120,3 +120,20 @@ Implement the Transactional Outbox Pattern:
 ### Consequences
 - **Positive**: Guaranteed at-least-once message delivery even during broker restarts or network partitions.
 - **Negative**: Consumers must be idempotent to handle potential duplicate message deliveries.
+
+---
+
+## ADR-007: CRM Database Hosted in Docker PostgreSQL (Host PostgreSQL Dependency Removed)
+
+### Context
+The CRM backend (`ficcado_data`) was the only service still bound to a PostgreSQL server installed natively on the developer's machine (`localhost:5432`, superuser `postgres`), while Website-Data and Payment used the Docker `ficcado-postgres` container. This made environments non-reproducible (a fresh machine could not run the CRM), granted the CRM superuser privileges, and caused start-up failures whenever the host password was unknown.
+
+### Decision
+1. `ficcado_data` is provisioned in the Docker `ficcado-postgres` container (host port `5433`) by the idempotent `infra/postgres/init/01-create-databases.sh`, owned by a dedicated least-privilege role `ficcado_crm_user` (`CRM_DB_NAME` / `CRM_DB_USER` / `CRM_DB_PASSWORD`).
+2. The CRM `application.yaml` defaults, env templates and `scripts/generate-env.*` target `localhost:5433` / `ficcado_crm_user` with a dedicated generated secret (`CHANGE_ME_CRM_DB_PASSWORD`).
+3. The schema is built by Flyway (V1–V7) on an empty database; no data was carried over from the host instance (2026-12-07 decision: start fresh).
+4. The host PostgreSQL instance is left untouched and can be decommissioned by its owner.
+
+### Consequences
+- **Positive**: `docker compose up -d` provides every service database; consistent least-privilege roles across all three backends; no machine-specific prerequisites.
+- **Negative**: Existing Docker volumes created before this change need a one-time re-run of the init script (see Operations Runbook §4.0). Any data that lived only in the host `ficcado_data` is not migrated.

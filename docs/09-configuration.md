@@ -35,7 +35,7 @@ Below is the authoritative reference for all 80 environment variables across the
 | :--- | :---: | :--- | :--- |
 | `SERVER_PORT` | No | `8082` | HTTP listen port for the CRM Spring Boot service. |
 | `SPRING_PROFILES_ACTIVE` | Yes | `prod` | Active Spring profile (`dev`, `test`, `prod`). |
-| `SPRING_DATASOURCE_URL` | Yes | `jdbc:postgresql://postgres:5432/ficcado_data` | JDBC connection URL for PostgreSQL CRM database. |
+| `SPRING_DATASOURCE_URL` | Yes | `jdbc:postgresql://localhost:5433/ficcado_data` | JDBC connection URL for the CRM database in the Docker `ficcado-postgres` container (env var `DB_URL`). |
 | `SPRING_DATASOURCE_USERNAME` | Yes | `ficcado_crm_user` | PostgreSQL database user for CRM schema. |
 | `SPRING_DATASOURCE_PASSWORD` | Yes | *(Cryptographic secret)* | PostgreSQL database password for CRM schema. |
 | `SPRING_DATA_REDIS_HOST` | Yes | `redis-session` | Hostname for Redis sliding session service. |

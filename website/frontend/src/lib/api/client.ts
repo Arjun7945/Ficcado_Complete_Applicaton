@@ -26,26 +26,15 @@ export class ApiError extends Error {
 }
 
 /**
- * Determines if an error represents an expired or missing customer session.
- * Only returns true for HTTP 401 when the error code or message specifically indicates
- * customer authentication/session expiry, not generic 401s or downstream service rejections.
+ * Determines if an error means the customer session is missing or expired.
+ *
+ * Only HTTP 401 counts. The gateway rewrites every upstream 401 on customer routes to its own
+ * UNAUTHORIZED body, so the body cannot tell causes apart; the backend therefore answers 401 only
+ * when no customer session is present. Validation errors are 400, network/timeout errors are 503,
+ * and the gateway's own failures are 5xx/429: none of those must be shown as "session expired".
  */
 export function isSessionExpiredError(err: unknown): boolean {
-  if (!(err instanceof ApiError) || err.statusCode !== 401) {
-    return false;
-  }
-  if (err.details && typeof err.details === 'object') {
-    const details = err.details as Record<string, unknown>;
-    const code = String(details.code || '');
-    if (code === 'UNAUTHORIZED' || code === 'SESSION_EXPIRED') {
-      return true;
-    }
-    const message = String(details.message || details.detail || '');
-    if (message.toLowerCase().includes('session') || message.toLowerCase().includes('unauthorized')) {
-      return true;
-    }
-  }
-  return true;
+  return err instanceof ApiError && err.statusCode === 401;
 }
 
 interface RequestOptions extends RequestInit {
@@ -103,9 +92,13 @@ export async function apiClient<T>(
       } catch {
         errorBody = await res.text();
       }
+      // Services report the reason in "message" or (payment backend) in "error".
       const message =
         (typeof errorBody === 'object' && errorBody !== null && 'message' in errorBody
           ? String((errorBody as { message: unknown }).message)
+          : null) ||
+        (typeof errorBody === 'object' && errorBody !== null && typeof (errorBody as { error?: unknown }).error === 'string'
+          ? (errorBody as { error: string }).error
           : null) ||
         `Request to ${path} failed with HTTP ${res.status}`;
 

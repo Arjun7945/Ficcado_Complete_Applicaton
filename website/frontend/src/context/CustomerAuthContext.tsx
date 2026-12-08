@@ -7,8 +7,8 @@
 // and payment pause.
 // =============================================================================
 
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useState, useCallback, useRef, ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   CustomerProfile,
   CustomerRegistrationData,
@@ -30,6 +30,25 @@ import { IdleTimeoutPromptModal } from '@/components/modals/IdleTimeoutPromptMod
 
 export const ACTIVITY_THROTTLE_MS = 2000;
 
+const SESSION_NOT_KEPT_MESSAGE =
+  "We couldn't keep you signed in on this browser. Please allow cookies for this site and try again.";
+
+/**
+ * Login/register return the profile in the response body, but the session itself lives only in
+ * the HttpOnly cookie. If the browser refuses that cookie (for example when the site and the API
+ * gateway are on different sites, so the SameSite=Lax cookie is blocked), the UI would show the
+ * customer as signed in and then log them out at the first session check, typically at checkout
+ * (Phase1-Issue1). Confirm the server sees the session before treating the customer as signed in.
+ * A transient network error does not block sign-in; the regular session checks run later anyway.
+ */
+async function isSessionCookieStored(): Promise<boolean> {
+  try {
+    return (await checkCustomerSession()).active;
+  } catch {
+    return true;
+  }
+}
+
 interface CustomerAuthContextType {
   customer: CustomerProfile | null;
   isAuthenticated: boolean;
@@ -49,21 +68,26 @@ interface CustomerAuthContextType {
 const CustomerAuthContext = createContext<CustomerAuthContextType | undefined>(undefined);
 
 export function CustomerAuthProvider({ children }: { children: ReactNode }) {
-  // Synchronous pre-hydration from persistent cache: eliminates unauthenticated flash on /checkout
-  const [customer, setCustomer] = useState<CustomerProfile | null>(() => {
+  // The first client render must match the server HTML, which cannot see the browser cache: reading
+  // the cached profile in these initializers made the header render "Account" on the client but
+  // "Sign In" on the server (hydration mismatch). Start from the server state and restore the cache
+  // in the layout effect below, which runs before the browser paints, so /checkout still shows no
+  // signed-out flash. isLoading stays true until then so auth-gated pages wait instead of redirecting.
+  const [customer, setCustomer] = useState<CustomerProfile | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  useLayoutEffect(() => {
     const cached = getCachedCustomer();
-    return (cached as CustomerProfile) || null;
-  });
-  const [isLoading, setIsLoading] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    return !getCachedCustomer();
-  });
+    if (cached) {
+      setCustomer(cached as CustomerProfile);
+      setIsLoading(false);
+    }
+  }, []);
   const [isSessionPaused, setIsSessionPaused] = useState(false);
   const [showIdlePrompt, setShowIdlePrompt] = useState(false);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
 
   const pathname = usePathname();
-  const router = useRouter();
 
   const lastActivityRef = useRef<number>(0);
   const lastBroadcastRef = useRef<number>(0);
@@ -343,10 +367,14 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       const warningThreshold = Math.max(timeout - 300, 60);
 
       if (idleSeconds >= timeout) {
-        // Full timeout reached: logout due to inactivity
-        logout();
+        // Full timeout reached: logout due to inactivity.
+        // Stay on the current page (there is no /login route): pages that need a session, such as
+        // /checkout, show their own sign-in prompt, so after signing in again the customer is back
+        // where they were and the server-side cart is reloaded intact.
         setShowIdlePrompt(false);
-        router.push('/login?message=You%20were%20logged%20out%20due%20to%20inactivity.');
+        logout().finally(() => {
+          setSessionNotice('You were signed out after a period of inactivity. Please sign in again.');
+        });
       } else if (idleSeconds >= warningThreshold) {
         // Prompt at (timeout - 300s): show "Still there?" prompt
         setShowIdlePrompt(true);
@@ -354,7 +382,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [customer, isSessionPaused, router, logout]);
+  }, [customer, isSessionPaused, logout]);
 
   const stayLoggedIn = async () => {
     setShowIdlePrompt(false);
@@ -399,6 +427,10 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     try {
       const res = await apiLoginPassword(email, pass);
       if (res.success && res.customer) {
+        if (!(await isSessionCookieStored())) {
+          console.error('[Auth] Sign-in succeeded but the browser did not store the session cookie. Are the site and API gateway on different sites?');
+          return { success: false, message: SESSION_NOT_KEPT_MESSAGE };
+        }
         setCachedCustomer(res.customer);
         setCustomer(res.customer);
         lastActivityRef.current = Date.now();
@@ -415,6 +447,10 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     try {
       const res = await apiRegister(data);
       if (res.success && res.customer) {
+        if (!(await isSessionCookieStored())) {
+          console.error('[Auth] Registration succeeded but the browser did not store the session cookie. Are the site and API gateway on different sites?');
+          return { success: false, message: `Your account was created. ${SESSION_NOT_KEPT_MESSAGE}` };
+        }
         setCachedCustomer(res.customer);
         setCustomer(res.customer);
         lastActivityRef.current = Date.now();

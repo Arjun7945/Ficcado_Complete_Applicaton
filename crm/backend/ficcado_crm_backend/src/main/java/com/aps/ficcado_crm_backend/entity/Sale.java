@@ -2,7 +2,9 @@ package com.aps.ficcado_crm_backend.entity;
 
 import com.aps.ficcado_crm_backend.entity.enums.DeliveryStatus;
 import com.aps.ficcado_crm_backend.entity.enums.FulfilmentSource;
+import com.aps.ficcado_crm_backend.entity.enums.PaymentMode;
 import com.aps.ficcado_crm_backend.entity.enums.PaymentStatus;
+import com.aps.ficcado_crm_backend.entity.enums.SaleSource;
 import com.aps.ficcado_crm_backend.entity.enums.SaleStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -11,6 +13,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,6 +53,10 @@ public class Sale {
     private String customerEmail = "No_Email_Provided";
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "sale_source", nullable = false, length = 20)
+    private SaleSource saleSource;
+
+    @Enumerated(EnumType.STRING)
     @Column(name = "sale_status", nullable = false, length = 100)
     @Builder.Default
     private SaleStatus saleStatus = SaleStatus.COMPLETED;
@@ -59,9 +66,9 @@ public class Sale {
     @Builder.Default
     private PaymentStatus paymentStatus = PaymentStatus.PAID;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "mode_of_payment", length = 50)
-    @Builder.Default
-    private String modeOfPayment = "Not_Selected_Yet";
+    private PaymentMode modeOfPayment;
 
     @Column(name = "transaction_id", length = 100)
     @Builder.Default
@@ -100,6 +107,31 @@ public class Sale {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "sale_closed_by_admin_id")
     private Admin saleClosedByAdmin;
+
+    @Column(name = "razorpay_order_id", length = 100)
+    private String razorpayOrderId;
+
+    @Column(name = "paid_amount", precision = 12, scale = 2)
+    private BigDecimal paidAmount;
+
+    @Column(name = "paid_at")
+    private Instant paidAt;
+
+    @Column(name = "courier_name", length = 100)
+    private String courierName;
+
+    @Column(name = "tracking_number", length = 100)
+    private String trackingNumber;
+
+    @Column(name = "tracking_url", length = 500)
+    private String trackingUrl;
+
+    @Column(name = "expected_delivery_date")
+    private LocalDate expectedDeliveryDate;
+
+    /** Server-generated idempotency key for WhatsApp orders placed on the website. */
+    @Column(name = "submission_id", length = 64)
+    private String submissionId;
 
     @Column(name = "received_by", length = 255)
     @Builder.Default

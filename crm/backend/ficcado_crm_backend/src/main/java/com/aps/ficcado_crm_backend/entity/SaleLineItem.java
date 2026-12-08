@@ -33,6 +33,9 @@ public class SaleLineItem {
     @Column(name = "size", nullable = false, length = 50)
     private String size;
 
+    @Column(name = "color", length = 50)
+    private String color;
+
     @Column(name = "quantity", nullable = false)
     @Builder.Default
     private Integer quantity = 1;

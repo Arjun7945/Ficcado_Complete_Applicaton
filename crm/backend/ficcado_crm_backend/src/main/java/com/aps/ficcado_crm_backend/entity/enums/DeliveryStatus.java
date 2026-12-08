@@ -6,8 +6,10 @@ import java.util.Arrays;
 import java.util.Optional;
 
 public enum DeliveryStatus {
+    CONFIRMED,
     PACKED_AND_READY_FOR_SHIPMENT,
     IN_TRANSIT,
+    OUT_FOR_DELIVERY,
     ORDER_DELIVERED_SUCCESSFULLY,
     ORDER_MISSING,
     ORDER_FAILED_TO_DELIVER_AND_RETURNING_BACK,
@@ -16,7 +18,8 @@ public enum DeliveryStatus {
     DELIVERED,
     PENDING,
     FAILED,
-    RETURNED;
+    RETURNED,
+    CANCELLED;
 
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static DeliveryStatus fromString(String value) {

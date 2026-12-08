@@ -10,6 +10,7 @@ import com.aps.ficcado_crm_backend.entity.enums.DeliveryStatus;
 import com.aps.ficcado_crm_backend.entity.enums.FulfilmentSource;
 import com.aps.ficcado_crm_backend.entity.enums.ItemStatus;
 import com.aps.ficcado_crm_backend.entity.enums.PaymentStatus;
+import com.aps.ficcado_crm_backend.entity.enums.SaleSource;
 import com.aps.ficcado_crm_backend.entity.enums.SaleStatus;
 import com.aps.ficcado_crm_backend.repository.CustomerRepository;
 import com.aps.ficcado_crm_backend.repository.InventoryRepository;
@@ -189,9 +190,9 @@ public class WebsiteOrderService {
 
         Sale sale = Sale.builder()
                 .invoiceNumber(invoiceNumber)
+                .saleSource(SaleSource.WEBSITE)
                 .saleStatus(SaleStatus.COMPLETED)
                 .paymentStatus(PaymentStatus.PAID)
-                .modeOfPayment("ONLINE_RAZORPAY")
                 .transactionId(request.transactionId())
                 .deliveryStatus(DeliveryStatus.PENDING)
                 .customerName(custName)

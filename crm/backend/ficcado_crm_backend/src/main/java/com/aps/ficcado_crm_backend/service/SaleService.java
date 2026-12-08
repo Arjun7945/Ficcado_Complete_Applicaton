@@ -8,6 +8,7 @@ import com.aps.ficcado_crm_backend.entity.SaleLineItem;
 import com.aps.ficcado_crm_backend.entity.enums.DeliveryStatus;
 import com.aps.ficcado_crm_backend.entity.enums.FulfilmentSource;
 import com.aps.ficcado_crm_backend.entity.enums.InventoryTransactionType;
+import com.aps.ficcado_crm_backend.entity.enums.PaymentMode;
 import com.aps.ficcado_crm_backend.entity.enums.PaymentStatus;
 import com.aps.ficcado_crm_backend.entity.enums.SaleStatus;
 import com.aps.ficcado_crm_backend.entity.Replacement;
@@ -141,9 +142,6 @@ public class SaleService {
         }
         if (sale.getFulfilmentSource() == null) {
             sale.setFulfilmentSource(FulfilmentSource.TAKE_FROM_INVENTORY);
-        }
-        if (sale.getModeOfPayment() == null || sale.getModeOfPayment().isBlank() || "N/A".equalsIgnoreCase(sale.getModeOfPayment().trim())) {
-            sale.setModeOfPayment("Not_Selected_Yet");
         }
         if (sale.getTransactionId() == null || sale.getTransactionId().isBlank() || "N/A".equalsIgnoreCase(sale.getTransactionId().trim())) {
             sale.setTransactionId("No_transaction_id_Collected_Yet");
@@ -446,10 +444,11 @@ public class SaleService {
             sale.setPaymentStatus(PaymentStatus.PAID);
         }
 
-        if (modeOfPayment != null && !modeOfPayment.isBlank() && !"N/A".equalsIgnoreCase(modeOfPayment.trim())) {
-            sale.setModeOfPayment(modeOfPayment.trim());
-        } else if (sale.getModeOfPayment() == null || "Not_Selected_Yet".equalsIgnoreCase(sale.getModeOfPayment()) || "N/A".equalsIgnoreCase(sale.getModeOfPayment())) {
-            sale.setModeOfPayment("Cash");
+        PaymentMode requestedMode = PaymentMode.parseOrNull(modeOfPayment);
+        if (requestedMode != null) {
+            sale.setModeOfPayment(requestedMode);
+        } else if (sale.getModeOfPayment() == null) {
+            sale.setModeOfPayment(PaymentMode.CASH);
         }
 
         if (transactionId != null && !transactionId.isBlank() && !"N/A".equalsIgnoreCase(transactionId.trim())) {

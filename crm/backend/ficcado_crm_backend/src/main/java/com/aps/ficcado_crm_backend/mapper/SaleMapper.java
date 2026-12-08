@@ -7,7 +7,9 @@ import com.aps.ficcado_crm_backend.entity.Sale;
 import com.aps.ficcado_crm_backend.entity.SaleLineItem;
 import com.aps.ficcado_crm_backend.entity.enums.DeliveryStatus;
 import com.aps.ficcado_crm_backend.entity.enums.FulfilmentSource;
+import com.aps.ficcado_crm_backend.entity.enums.PaymentMode;
 import com.aps.ficcado_crm_backend.entity.enums.PaymentStatus;
+import com.aps.ficcado_crm_backend.entity.enums.SaleSource;
 import com.aps.ficcado_crm_backend.entity.enums.SaleStatus;
 import com.aps.ficcado_crm_backend.repository.AdminRepository;
 import com.aps.ficcado_crm_backend.repository.ItemRepository;
@@ -71,7 +73,7 @@ public final class SaleMapper {
                 s.getCustomerEmail(),
                 s.getSaleStatus().name(),
                 s.getPaymentStatus().name(),
-                s.getModeOfPayment(),
+                s.getModeOfPayment() != null ? s.getModeOfPayment().name() : null,
                 s.getTransactionId(),
                 s.getDeliveryStatus().name(),
                 Boolean.TRUE.equals(s.getDeliveryChargeEnabled()),
@@ -95,9 +97,7 @@ public final class SaleMapper {
 
     public static Sale toEntity(SaleDto.SaleRequest r, Admin admin,
                                 ItemRepository itemRepository, AdminRepository adminRepository) {
-        String modeOfPayment = r.modeOfPayment() != null && !r.modeOfPayment().isBlank() && !"N/A".equalsIgnoreCase(r.modeOfPayment().trim())
-                ? r.modeOfPayment().trim()
-                : "Not_Selected_Yet";
+        PaymentMode modeOfPayment = PaymentMode.parseOrNull(r.modeOfPayment());
 
         String transactionId = r.transactionId() != null && !r.transactionId().isBlank() && !"N/A".equalsIgnoreCase(r.transactionId().trim())
                 ? r.transactionId().trim()
@@ -125,6 +125,7 @@ public final class SaleMapper {
 
         Sale sale = Sale.builder()
                 .invoiceNumber(r.invoiceNumber())
+                .saleSource(SaleSource.ADMIN)
                 .customerName(r.customerName() != null && !r.customerName().isBlank() ? r.customerName().trim() : "Walk-in Customer")
                 .customerPhoneNumber(r.customerPhoneNumber())
                 .customerAddress(customerAddress)

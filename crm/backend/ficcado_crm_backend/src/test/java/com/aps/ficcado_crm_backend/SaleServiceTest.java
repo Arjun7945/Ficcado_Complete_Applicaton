@@ -4,6 +4,7 @@ import com.aps.ficcado_crm_backend.entity.Admin;
 import com.aps.ficcado_crm_backend.entity.Sale;
 import com.aps.ficcado_crm_backend.entity.enums.DeliveryStatus;
 import com.aps.ficcado_crm_backend.entity.enums.FulfilmentSource;
+import com.aps.ficcado_crm_backend.entity.enums.PaymentMode;
 import com.aps.ficcado_crm_backend.entity.enums.SaleStatus;
 import com.aps.ficcado_crm_backend.exception.SaleLockedException;
 import com.aps.ficcado_crm_backend.entity.Item;
@@ -305,7 +306,7 @@ class SaleServiceTest {
         assertEquals(SaleStatus.PURCHASE_SATISFIED_AND_ORDER_COMPLETED, completed.getSaleStatus());
         assertEquals("Completed", completed.getFulfilmentRequestStatus());
         assertEquals(DeliveryStatus.DELIVERED, completed.getDeliveryStatus());
-        assertEquals("UPI", completed.getModeOfPayment());
+        assertEquals(PaymentMode.UPI, completed.getModeOfPayment());
         assertEquals("TXN-123456", completed.getTransactionId());
         assertNotNull(completed.getSaleClosedByAdmin());
         assertEquals(admin.getId(), completed.getSaleClosedByAdmin().getId());

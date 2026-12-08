@@ -2,6 +2,7 @@ package com.aps.ficcado_crm_backend.repository;
 
 import com.aps.ficcado_crm_backend.dto.SaleDto.SaleListFilter;
 import com.aps.ficcado_crm_backend.entity.Sale;
+import com.aps.ficcado_crm_backend.entity.enums.PaymentStatus;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
@@ -21,6 +22,13 @@ public final class SaleSpecifications {
 
     private SaleSpecifications() {}
 
+    /** UNPAID and NOT_PAID are both shown as "Not Paid", so filtering on either finds both. */
+    private static List<PaymentStatus> sameMeaning(PaymentStatus status) {
+        return status == PaymentStatus.UNPAID || status == PaymentStatus.NOT_PAID
+                ? List.of(PaymentStatus.UNPAID, PaymentStatus.NOT_PAID)
+                : List.of(status);
+    }
+
     public static Specification<Sale> matching(SaleListFilter filter, boolean includeSource) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -28,7 +36,7 @@ public final class SaleSpecifications {
                 predicates.add(cb.equal(root.get("saleSource"), filter.source()));
             }
             if (filter.paymentStatus() != null) {
-                predicates.add(cb.equal(root.get("paymentStatus"), filter.paymentStatus()));
+                predicates.add(root.get("paymentStatus").in(sameMeaning(filter.paymentStatus())));
             }
             if (filter.saleStatus() != null) {
                 predicates.add(cb.equal(root.get("saleStatus"), filter.saleStatus()));

@@ -126,6 +126,19 @@ class SaleListIntegrationTest {
     }
 
     @Test
+    @DisplayName("Phase2-C5: the 'Not Paid' filter finds both UNPAID and NOT_PAID sales; both are shown as 'Not Paid'")
+    void notPaidFilterCoversBothValues() throws Exception {
+        Sale unpaid = saveSale(SaleSource.ADMIN, "100.00", PaymentStatus.UNPAID, "9000000011");
+        Sale notPaid = saveSale(SaleSource.ADMIN, "100.00", PaymentStatus.NOT_PAID, "9000000012");
+        saveSale(SaleSource.ADMIN, "100.00", PaymentStatus.PAID, "9000000013");
+
+        for (String value : List.of("UNPAID", "NOT_PAID")) {
+            assertThat(ids(json(list().param("paymentStatus", value))))
+                    .containsExactlyInAnyOrder(unpaid.getId(), notPaid.getId());
+        }
+    }
+
+    @Test
     @DisplayName("Phase2-C5: newest first by default, numeric sort by amount, and pagination per tab")
     void sortAndPaging() throws Exception {
         Sale small = saveSale(SaleSource.ADMIN, "90.00", PaymentStatus.PAID, "9000000001");

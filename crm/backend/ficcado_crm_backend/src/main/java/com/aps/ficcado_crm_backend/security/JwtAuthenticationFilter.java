@@ -38,7 +38,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String COOKIE_NAME = "ficcado_session";
 
+    /** Storefront customer endpoints. Not to be confused with the admin directory at /api/customers. */
+    private static final String CUSTOMER_API_PREFIX = "/api/customer/";
+
     private final AuthService authService;
+
+    /**
+     * Customer endpoints are authenticated only by CustomerJwtAuthenticationFilter.
+     *
+     * Browsers share cookies across all ports of a host, so a person signed in to both the CRM
+     * (ficcado_session) and the storefront (ficcado_customer_session) sends both cookies with every
+     * storefront call. If this filter authenticated the admin here, the customer filter would skip
+     * the customer cookie and every /api/customer/** call would fail, which logged customers out
+     * during checkout (Phase1-Issue1, see CheckoutSessionLossRegressionTest).
+     */
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return request.getRequestURI().startsWith(CUSTOMER_API_PREFIX);
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,

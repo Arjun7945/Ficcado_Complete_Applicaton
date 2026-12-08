@@ -116,6 +116,7 @@ public class RazorpayWebhookController {
                 switch (eventType) {
                     case "payment.captured", "order.paid" -> {
                         if (paymentId != null) tx.setRazorpayPaymentId(paymentId);
+                        tx.recordPaymentMethod(paymentEntity.path("method").asText(null));
 
                         // VW-032: If already COMPLETED, return 200 without reprocessing or duplicate sync
                         if ("COMPLETED".equalsIgnoreCase(tx.getPaymentStatus())) {

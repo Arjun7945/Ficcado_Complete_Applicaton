@@ -70,7 +70,7 @@ class PaymentControllerTest {
         return new CreateOrderRequest(
                 clientAmount, "INR", null, "Test Buyer", "buyer@ficcado.in",
                 "9876543210", "Kochi", null, BigDecimal.ZERO, courier,
-                List.of(new OrderItemDto(itemId, "Camera Blue", "S", 1, clientAmount)));
+                List.of(new OrderItemDto(itemId, "Camera Blue", "S", 1, clientAmount, "Blue")));
     }
 
     private org.springframework.test.web.servlet.ResultActions postCreateOrder(CreateOrderRequest request) throws Exception {
@@ -147,6 +147,16 @@ class PaymentControllerTest {
     }
 
     @Test
+    @DisplayName("Phase2-D4: an order without the customer's phone is rejected, never saved with a placeholder")
+    void missingCustomerPhoneReturns400() throws Exception {
+        CreateOrderRequest noPhone = new CreateOrderRequest(
+                new BigDecimal("1499"), "INR", null, "Test Buyer", "buyer@ficcado.in",
+                " ", "Kochi", null, BigDecimal.ZERO, "Express Surface Logistics",
+                List.of(new OrderItemDto(1L, "Camera Blue", "S", 1, new BigDecimal("1499"), null)));
+        postCreateOrder(noPhone).andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("Courier names are mapped to CRM delivery option ids for the quote")
     void courierNameMappedToCrmId() throws Exception {
         postCreateOrder(orderRequest(new BigDecimal("1499"), "Priority Air Courier", 1L))
@@ -167,7 +177,7 @@ class PaymentControllerTest {
         CreateOrderRequest request = new CreateOrderRequest(
                 BigDecimal.valueOf(1499), "INR", 1L, "Attacker", "att@evil.test",
                 "9876543210", "Nowhere", null, BigDecimal.ZERO, "Shiprocket",
-                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499)))
+                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499), null))
         );
 
         mockMvc.perform(post("/api/v1/payments/create-order")
@@ -183,7 +193,7 @@ class PaymentControllerTest {
         CreateOrderRequest request = new CreateOrderRequest(
                 BigDecimal.valueOf(1499), "INR", 1L, "Attacker", "att@evil.test",
                 "9876543210", "Nowhere", null, BigDecimal.ZERO, "Shiprocket",
-                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499)))
+                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499), null))
         );
 
         mockMvc.perform(post("/api/v1/payments/create-order")
@@ -224,7 +234,7 @@ class PaymentControllerTest {
         CreateOrderRequest request = new CreateOrderRequest(
                 BigDecimal.valueOf(1499), "INR", 999999L, "Legit User", "legit@ficcado.in",
                 "9876543210", "Legit St", null, BigDecimal.ZERO, "Shiprocket",
-                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499)))
+                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499), null))
         );
 
         String responseBody = mockMvc.perform(post("/api/v1/payments/create-order")
@@ -247,7 +257,7 @@ class PaymentControllerTest {
         CreateOrderRequest request = new CreateOrderRequest(
                 BigDecimal.valueOf(1499), "INR", 999999L, "Guest Buyer", "guest@ficcado.in",
                 "9876543210", "Guest St", null, BigDecimal.ZERO, "Shiprocket",
-                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499)))
+                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499), null))
         );
 
         String responseBody = mockMvc.perform(post("/api/v1/payments/create-order")
@@ -357,7 +367,7 @@ class PaymentControllerTest {
                 null,
                 BigDecimal.ZERO,
                 "Shiprocket",
-                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499)))
+                List.of(new OrderItemDto(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499), null))
         );
 
         mockMvc.perform(post("/api/v1/payments/create-order")
@@ -387,7 +397,7 @@ class PaymentControllerTest {
                 null,
                 BigDecimal.ZERO,
                 "Express Surface Logistics",
-                List.of(new OrderItemDto(1L, "Chosen", "M", 1, BigDecimal.valueOf(1499)))
+                List.of(new OrderItemDto(1L, "Chosen", "M", 1, BigDecimal.valueOf(1499), null))
         );
 
         mockMvc.perform(post("/api/payments/orders")

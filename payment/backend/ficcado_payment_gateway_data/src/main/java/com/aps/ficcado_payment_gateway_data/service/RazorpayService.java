@@ -1,5 +1,7 @@
 package com.aps.ficcado_payment_gateway_data.service;
 
+import com.aps.ficcado_payment_gateway_data.dto.Paise;
+import com.aps.ficcado_payment_gateway_data.dto.RazorpayPaymentItem;
 import com.aps.ficcado_payment_gateway_data.client.PaymentProviderException;
 import com.aps.ficcado_payment_gateway_data.client.RazorpayApiClient;
 import lombok.extern.slf4j.Slf4j;
@@ -10,9 +12,9 @@ import org.springframework.stereotype.Service;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Optional;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.UUID;
@@ -55,7 +57,7 @@ public class RazorpayService {
      * The receipt (our transactionId) links the Razorpay order back to payment_transactions.
      */
     public String createOrder(BigDecimal amount, String currency, String receipt) {
-        long amountInPaise = amount.movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact();
+        long amountInPaise = Paise.fromRupees(amount);
 
         if (mockOrders) {
             String orderId = "order_fic_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
@@ -70,6 +72,26 @@ public class RazorpayService {
         }
 
         return razorpayApiClient.createOrder(amountInPaise, currency, receipt, Map.of("transactionId", receipt));
+    }
+
+    /**
+     * The Razorpay method ("upi", "card", ...) of the captured payment for an order, if Razorpay can tell us.
+     * Best effort: the sale is still recorded without it, so a lookup failure is logged, not thrown.
+     */
+    public Optional<String> findPaymentMethod(String razorpayOrderId, String razorpayPaymentId) {
+        if (mockOrders || razorpayOrderId == null) {
+            return Optional.empty();
+        }
+        try {
+            return razorpayApiClient.fetchPaymentsForOrder(razorpayOrderId).stream()
+                    .filter(p -> razorpayPaymentId != null ? razorpayPaymentId.equals(p.getId()) : p.isCaptured())
+                    .map(RazorpayPaymentItem::getMethod)
+                    .filter(m -> m != null && !m.isBlank())
+                    .findFirst();
+        } catch (RuntimeException e) {
+            log.warn("Could not read the payment method for Razorpay order {}: {}", razorpayOrderId, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     /**

@@ -33,6 +33,6 @@ public class RazorpayRefundResult {
 
     public BigDecimal getAmountInRupees() {
         if (amount == null) return BigDecimal.ZERO;
-        return BigDecimal.valueOf(amount).divide(BigDecimal.valueOf(100));
+        return Paise.toRupees(amount);
     }
 }

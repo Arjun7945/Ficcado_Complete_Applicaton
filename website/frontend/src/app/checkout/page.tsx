@@ -516,6 +516,11 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (!customer?.name || !customer.email || !customer.phone) {
+      showToast('Please complete your name, email and phone in your account before paying.', 'error');
+      return;
+    }
+
     isSubmittingRef.current = true;
     setIsSubmitting(true);
 
@@ -527,10 +532,10 @@ export default function CheckoutPage() {
       const orderPayload: CreatePaymentOrderPayload = {
         amount: grandTotal,
         currency: 'INR',
-        customerId: customer?.id,
-        customerName: customer?.name || 'Ficcado Customer',
-        customerEmail: customer?.email || '',
-        customerPhone: customer?.phone || '',
+        customerId: customer.id,
+        customerName: customer.name,
+        customerEmail: customer.email,
+        customerPhone: customer.phone,
         shippingAddress: selectedAddress.address,
         deliveryCharge: deliveryCharge,
         courierPartner: selectedCourier.name,
@@ -538,10 +543,11 @@ export default function CheckoutPage() {
           // Catalog ids may arrive as numeric strings; the payment backend needs the numeric item id
           // to price the line server-side (same conversion CartContext uses for the server cart).
           itemId: Number.isFinite(Number(i.id)) ? Number(i.id) : undefined,
-          itemName: i.name || 'Ficcado Streetwear Tee',
-          size: i.size || 'M',
-          quantity: i.qty || 1,
+          itemName: i.name,
+          size: i.size,
+          quantity: i.qty,
           priceEach: i.price,
+          color: i.colorName ?? getColorName(i.color),
         })),
       };
 

@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -15,17 +16,18 @@ public class PaymentDto {
             String itemName,
             @NotBlank String size,
             @NotNull @Positive Integer quantity,
-            BigDecimal priceEach
+            BigDecimal priceEach,
+            @Size(max = 50) String color
     ) {}
 
     public record CreateOrderRequest(
             BigDecimal amount,
             String currency,
             Long customerId,
-            String customerName,
-            String customerEmail,
-            String customerPhone,
-            String shippingAddress,
+            @NotBlank String customerName,
+            @NotBlank String customerEmail,
+            @NotBlank String customerPhone,
+            @NotBlank String shippingAddress,
             Long addressId,
             BigDecimal deliveryCharge,
             String courierPartner,

@@ -1,5 +1,6 @@
 package com.aps.ficcado_payment_gateway_data.client;
 
+import com.aps.ficcado_payment_gateway_data.dto.Paise;
 import com.aps.ficcado_payment_gateway_data.dto.RazorpayPaymentItem;
 import com.aps.ficcado_payment_gateway_data.dto.RazorpayRefundResult;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -161,7 +162,7 @@ public class DefaultRazorpayApiClient implements RazorpayApiClient {
 
         try {
             String url = baseUrl + "/payments/" + paymentId + "/refund";
-            long amountInPaise = amount.multiply(BigDecimal.valueOf(100)).longValue();
+            long amountInPaise = Paise.fromRupees(amount);
 
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("amount", amountInPaise);

@@ -1,5 +1,6 @@
 package com.aps.ficcado_payment_gateway_data.controller;
 
+import com.aps.ficcado_payment_gateway_data.dto.Paise;
 import com.aps.ficcado_payment_gateway_data.client.CrmQuoteClient;
 import com.aps.ficcado_payment_gateway_data.dto.PaymentDto.*;
 import com.aps.ficcado_payment_gateway_data.entity.PaymentStatus;
@@ -19,7 +20,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.*;
 
 @Slf4j
@@ -122,10 +122,7 @@ public class PaymentController {
             return error(HttpStatus.BAD_REQUEST, "Invalid order amount");
         }
 
-        // 2. Compute integer paise with BigDecimal rounding defense
-        long amountInPaise = finalAmount.multiply(BigDecimal.valueOf(100))
-                .setScale(0, RoundingMode.UNNECESSARY)
-                .longValue();
+        long amountInPaise = Paise.fromRupees(finalAmount);
 
         String transactionId = "FIC-TXN-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 8);
         String razorpayOrderId = razorpayService.createOrder(finalAmount, "INR", transactionId);
@@ -152,10 +149,10 @@ public class PaymentController {
                     .transactionId(transactionId)
                     .razorpayOrderId(razorpayOrderId)
                     .customerId(effectiveCustomerId)
-                    .customerName(request.customerName() != null ? request.customerName() : "Guest Customer")
-                    .customerEmail(request.customerEmail() != null ? request.customerEmail() : "guest@ficcado.com")
-                    .customerPhone(request.customerPhone() != null ? request.customerPhone() : "0000000000")
-                    .shippingAddress(request.shippingAddress() != null ? request.shippingAddress() : "Default Address")
+                    .customerName(request.customerName())
+                    .customerEmail(request.customerEmail())
+                    .customerPhone(request.customerPhone())
+                    .shippingAddress(request.shippingAddress())
                     .addressId(request.addressId())
                     .courierPartner(courierPartner)
                     .deliveryCharge(deliveryCharge)

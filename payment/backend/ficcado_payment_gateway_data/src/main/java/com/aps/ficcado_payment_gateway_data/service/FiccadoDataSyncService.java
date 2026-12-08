@@ -37,6 +37,7 @@ public class FiccadoDataSyncService {
     private final PaymentTransactionRepository transactionRepository;
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
+    private final RazorpayService razorpayService;
     // VW-012 Amendment: Documented 15-second read timeout for CRM sale sync (2s connect)
     private final RestTemplate restTemplate = com.aps.ficcado_payment_gateway_data.config.HttpClientConfig.createCrmSyncRestTemplate();
 
@@ -90,6 +91,11 @@ public class FiccadoDataSyncService {
                     new TypeReference<>() {}
             );
 
+            if (tx.getPaymentMethod() == null) {
+                razorpayService.findPaymentMethod(tx.getRazorpayOrderId(), tx.getRazorpayPaymentId())
+                        .ifPresent(tx::recordPaymentMethod);
+            }
+
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("transactionId", tx.getRazorpayPaymentId() != null ? tx.getRazorpayPaymentId() : tx.getTransactionId());
             payload.put("razorpayOrderId", tx.getRazorpayOrderId());
@@ -102,6 +108,8 @@ public class FiccadoDataSyncService {
             payload.put("deliveryChargeAmount", tx.getDeliveryCharge() != null ? tx.getDeliveryCharge() : BigDecimal.ZERO);
             payload.put("courierPartner", tx.getCourierPartner() != null ? tx.getCourierPartner() : "Shiprocket");
             payload.put("lineItems", items);
+            payload.put("paymentMethod", tx.getPaymentMethod());
+            payload.put("paidAt", tx.getPaidAt() != null ? tx.getPaidAt().toString() : null);
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);

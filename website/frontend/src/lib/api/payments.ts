@@ -13,6 +13,7 @@ export interface PaymentOrderItem {
   size: string;
   quantity: number;
   priceEach: number;
+  color?: string;
 }
 
 export interface CreatePaymentOrderPayload {

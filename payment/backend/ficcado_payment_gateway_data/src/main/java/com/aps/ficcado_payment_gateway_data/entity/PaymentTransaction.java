@@ -104,6 +104,14 @@ public class PaymentTransaction {
     @Column(name = "last_reconciled_at")
     private Instant lastReconciledAt;
 
+    /** Razorpay's method name ("upi", "card", ...); null until Razorpay reports it. */
+    @Column(name = "payment_method", length = 30)
+    private String paymentMethod;
+
+    /** When the payment was first confirmed (signature verified, webhook or reconciliation). */
+    @Column(name = "paid_at")
+    private Instant paidAt;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -111,6 +119,16 @@ public class PaymentTransaction {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    /**
+     * Keeps the first method Razorpay reports. A value outside the column's CHECK pattern is ignored, so an
+     * unexpected method name can never fail the payment write.
+     */
+    public void recordPaymentMethod(String razorpayMethod) {
+        if (this.paymentMethod == null && razorpayMethod != null && razorpayMethod.matches("[a-z_]{2,30}")) {
+            this.paymentMethod = razorpayMethod;
+        }
+    }
 
     /**
      * Transition the payment transaction state using strict state machine rules.
@@ -134,6 +152,10 @@ public class PaymentTransaction {
         }
 
         this.paymentStatus = targetStatus.name();
+        // Every capture path (verify, webhook, reconciliation) passes through PROCESSING exactly here.
+        if (targetStatus == PaymentStatus.PROCESSING && this.paidAt == null) {
+            this.paidAt = Instant.now();
+        }
         if (reason != null && !reason.isBlank()) {
             this.failureReason = reason;
         }

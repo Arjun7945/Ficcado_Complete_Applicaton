@@ -33,6 +33,6 @@ export async function POST(request: Request, props: { params: Promise<{ id: stri
     });
     return Response.json({ success: true, message: 'Items added to sale successfully.', sale: updated });
   } catch (err: any) {
-    return Response.json({ error: err.message || "Couldn't add items to sale." }, { status: 500 });
+    return Response.json({ error: err.message || "Couldn't add items to sale." }, { status: typeof err?.status === 'number' ? err.status : 500 });
   }
 }

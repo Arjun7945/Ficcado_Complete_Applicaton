@@ -70,6 +70,7 @@ public final class SaleMapper {
                 s.getId(),
                 s.getInvoiceNumber(),
                 s.getSaleSource().name(),
+                s.getSaleSource().fullEditAllowed(),
                 s.getCustomer() != null ? s.getCustomer().getId() : null,
                 s.getCustomerName(),
                 s.getCustomerPhoneNumber(),

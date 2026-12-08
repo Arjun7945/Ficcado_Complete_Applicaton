@@ -70,33 +70,40 @@ export const SALE_STATUS_LABELS: Record<SaleStatus, string> = {
 
 export const SALE_STATUS_OPTIONS = getUniqueEnumOptions(SALE_STATUS_LABELS);
 
-// 3. Delivery Status
+// 3. Delivery Status — mirrors the backend DeliveryStatus enum and the V9 CHECK constraint, in lifecycle order.
+// DELIVERED and FAILED are legacy synonyms; sharing a label keeps them out of dropdowns.
 export enum DeliveryStatus {
+  PENDING = 'PENDING',
+  CONFIRMED = 'CONFIRMED',
   PACKED_AND_READY_FOR_SHIPMENT = 'PACKED_AND_READY_FOR_SHIPMENT',
   IN_TRANSIT = 'IN_TRANSIT',
+  OUT_FOR_DELIVERY = 'OUT_FOR_DELIVERY',
   ORDER_DELIVERED_SUCCESSFULLY = 'ORDER_DELIVERED_SUCCESSFULLY',
+  DELIVERED = 'DELIVERED',
   ORDER_MISSING = 'ORDER_MISSING',
   ORDER_FAILED_TO_DELIVER_AND_RETURNING_BACK = 'ORDER_FAILED_TO_DELIVER_AND_RETURNING_BACK',
+  FAILED = 'FAILED',
   SPECIFIC_ITEMS_RETURNING = 'SPECIFIC_ITEMS_RETURNING',
   ALL_ITEMS_RETURNING_BACK = 'ALL_ITEMS_RETURNING_BACK',
-  DELIVERED = 'DELIVERED',
-  PENDING = 'PENDING',
-  FAILED = 'FAILED',
   RETURNED = 'RETURNED',
+  CANCELLED = 'CANCELLED',
 }
 
 export const DELIVERY_STATUS_LABELS: Record<DeliveryStatus, string> = {
+  [DeliveryStatus.PENDING]: 'Pending Confirmation',
+  [DeliveryStatus.CONFIRMED]: 'Confirmed',
   [DeliveryStatus.PACKED_AND_READY_FOR_SHIPMENT]: 'Packed and Ready for Shipment',
   [DeliveryStatus.IN_TRANSIT]: 'In Transit',
+  [DeliveryStatus.OUT_FOR_DELIVERY]: 'Out for Delivery',
   [DeliveryStatus.ORDER_DELIVERED_SUCCESSFULLY]: 'Order Delivered Successfully',
   [DeliveryStatus.DELIVERED]: 'Order Delivered Successfully',
-  [DeliveryStatus.PENDING]: 'Packed and Ready for Shipment',
   [DeliveryStatus.ORDER_MISSING]: 'Order Missing',
   [DeliveryStatus.ORDER_FAILED_TO_DELIVER_AND_RETURNING_BACK]: 'Order Failed to Deliver and Returning Back',
   [DeliveryStatus.FAILED]: 'Order Failed to Deliver and Returning Back',
   [DeliveryStatus.SPECIFIC_ITEMS_RETURNING]: 'Specific Item(s) Returning',
   [DeliveryStatus.ALL_ITEMS_RETURNING_BACK]: 'All Items Returning Back',
-  [DeliveryStatus.RETURNED]: 'All Items Returning Back',
+  [DeliveryStatus.RETURNED]: 'Returned',
+  [DeliveryStatus.CANCELLED]: 'Cancelled',
 };
 
 export const DELIVERY_STATUS_OPTIONS = getUniqueEnumOptions(DELIVERY_STATUS_LABELS);

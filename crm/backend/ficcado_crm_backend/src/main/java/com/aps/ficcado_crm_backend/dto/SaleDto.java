@@ -38,6 +38,20 @@ public class SaleDto {
             @Size(max = 500, message = "Remarks must not exceed 500 characters") String remarks
     ) {}
 
+    /**
+     * PATCH /api/sales/{id}/delivery: the only edit allowed on every sale, whatever its source.
+     * deliveryStatus must be an exact DeliveryStatus name; the other fields replace the stored values (null clears).
+     */
+    public record DeliveryUpdateRequest(
+            @NotBlank(message = "Delivery status is required") String deliveryStatus,
+            @Size(max = 100, message = "Courier name must not exceed 100 characters") String courierName,
+            @Size(max = 100, message = "Tracking number must not exceed 100 characters") String trackingNumber,
+            @Size(max = 500, message = "Tracking URL must not exceed 500 characters")
+            @Pattern(regexp = "^https?://\\S+$", message = "Tracking URL must start with http:// or https://") String trackingUrl,
+            LocalDate expectedDeliveryDate,
+            @Size(max = 500, message = "Note must not exceed 500 characters") String note
+    ) {}
+
     public record SaleRequest(
             @NotBlank(message = "Invoice number is required") String invoiceNumber,
             @NotBlank(message = "Customer name is required") String customerName,
@@ -80,6 +94,7 @@ public class SaleDto {
             Long id,
             String invoiceNumber,
             String saleSource,
+            boolean fullEditAllowed,
             Long customerId,
             String customerName,
             String customerPhoneNumber,

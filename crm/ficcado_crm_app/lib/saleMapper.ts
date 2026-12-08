@@ -43,6 +43,7 @@ export function mapSaleResponse(s: any): any {
     rowIndex: s.id,
     invoiceNumber: s.invoiceNumber || '',
     saleSource: s.saleSource ?? null,
+    fullEditAllowed: s.fullEditAllowed === true,
     saleStatus: s.saleStatus || 'Not Provided / Order Only Placed',
     customerName: s.customerName || '',
     customerPhone: s.customerPhoneNumber || s.customerPhone || '',

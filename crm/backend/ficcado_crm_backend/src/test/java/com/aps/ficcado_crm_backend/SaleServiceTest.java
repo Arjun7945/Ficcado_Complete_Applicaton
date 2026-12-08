@@ -16,6 +16,7 @@ import com.aps.ficcado_crm_backend.repository.ItemRepository;
 import com.aps.ficcado_crm_backend.repository.ReplacementRepository;
 import com.aps.ficcado_crm_backend.repository.ReturnRefundRepository;
 import com.aps.ficcado_crm_backend.repository.SaleRepository;
+import com.aps.ficcado_crm_backend.repository.SaleStatusHistoryRepository;
 import com.aps.ficcado_crm_backend.service.ActivityLogService;
 import com.aps.ficcado_crm_backend.service.CustomerService;
 import com.aps.ficcado_crm_backend.service.InventoryService;
@@ -70,6 +71,9 @@ class SaleServiceTest {
     @Mock
     private ReturnRefundRepository returnRefundRepository;
 
+    @Mock
+    private SaleStatusHistoryRepository saleStatusHistoryRepository;
+
     @InjectMocks
     private SaleService saleService;
 
@@ -88,6 +92,7 @@ class SaleServiceTest {
     @DisplayName("Locked sale cannot be updated")
     void updateSale_lockedSaleThrowsException() {
         Sale locked = Sale.builder()
+                .saleSource(SaleSource.ADMIN)
                 .id(100L)
                 .invoiceNumber("INV-100")
                 .saleStatus(SaleStatus.REPLACE_REQUESTED)
@@ -201,6 +206,7 @@ class SaleServiceTest {
         items.add(lineItem);
 
         Sale sale = Sale.builder()
+                .saleSource(SaleSource.ADMIN)
                 .invoiceNumber("INV-ERR")
                 .saleStatus(SaleStatus.COMPLETED)
                 .deliveryStatus(DeliveryStatus.DELIVERED)
@@ -226,6 +232,7 @@ class SaleServiceTest {
                 .build();
 
         Sale existing = Sale.builder()
+                .saleSource(SaleSource.ADMIN)
                 .id(5L)
                 .invoiceNumber("INV-005")
                 .saleStatus(SaleStatus.COMPLETED)
@@ -249,7 +256,8 @@ class SaleServiceTest {
         assertEquals("INV-005", updated.getInvoiceNumber());
         assertEquals("Updated Name", updated.getCustomerName());
         assertEquals("1111111111", updated.getCustomerPhoneNumber());
-        assertEquals(DeliveryStatus.DELIVERED, updated.getDeliveryStatus());
+        // Phase2-C4: a full edit never moves the delivery status; PATCH /delivery does, and records it.
+        assertEquals(DeliveryStatus.IN_TRANSIT, updated.getDeliveryStatus());
         assertEquals(1, updated.getLineItems().size());
         verify(saleRepository).save(existing);
     }
@@ -261,6 +269,7 @@ class SaleServiceTest {
         when(itemRepository.findByItemNameIgnoreCase("HOODIE")).thenReturn(Optional.of(resolvedItem));
 
         Sale existing = Sale.builder()
+                .saleSource(SaleSource.ADMIN)
                 .id(8L)
                 .invoiceNumber("INV-008")
                 .saleStatus(SaleStatus.COMPLETED)
@@ -293,6 +302,7 @@ class SaleServiceTest {
     @DisplayName("markSaleCompleted sets status, closedByAdmin, and fulfilmentRequestStatus to Completed")
     void markSaleCompleted_setsClosedByAdminAndStatus() {
         Sale existing = Sale.builder()
+                .saleSource(SaleSource.ADMIN)
                 .id(15L)
                 .invoiceNumber("INV-015")
                 .saleStatus(SaleStatus.NOT_PROVIDED_OR_ORDER_ONLY_PLACED)
@@ -322,6 +332,7 @@ class SaleServiceTest {
     @DisplayName("updateSale with completed status automatically sets saleClosedByAdmin")
     void updateSale_completedStatusSetsSaleClosedByAdmin() {
         Sale existing = Sale.builder()
+                .saleSource(SaleSource.ADMIN)
                 .id(20L)
                 .invoiceNumber("INV-020")
                 .saleStatus(SaleStatus.NOT_PROVIDED_OR_ORDER_ONLY_PLACED)
@@ -347,6 +358,7 @@ class SaleServiceTest {
     @DisplayName("unlockSale sets saleClosedByAdmin and fulfilmentRequestStatus to Completed")
     void unlockSale_setsSaleClosedByAdmin() {
         Sale existing = Sale.builder()
+                .saleSource(SaleSource.ADMIN)
                 .id(25L)
                 .invoiceNumber("INV-025")
                 .saleStatus(SaleStatus.REPLACE_REQUESTED)
@@ -368,6 +380,7 @@ class SaleServiceTest {
     @DisplayName("requestReplacement locks sale and auto-initializes Replacement ticket")
     void requestReplacement_locksSaleAndInitializesTicket() {
         Sale existing = Sale.builder()
+                .saleSource(SaleSource.ADMIN)
                 .id(30L)
                 .invoiceNumber("INV-030")
                 .saleStatus(SaleStatus.PURCHASE_SATISFIED_AND_ORDER_COMPLETED)
@@ -390,6 +403,7 @@ class SaleServiceTest {
     @DisplayName("requestRefund locks sale and auto-initializes ReturnRefund ticket")
     void requestRefund_locksSaleAndInitializesTicket() {
         Sale existing = Sale.builder()
+                .saleSource(SaleSource.ADMIN)
                 .id(31L)
                 .invoiceNumber("INV-031")
                 .saleStatus(SaleStatus.PURCHASE_SATISFIED_AND_ORDER_COMPLETED)
@@ -455,6 +469,7 @@ class SaleServiceTest {
     @DisplayName("Phase2-D1: updating remarks replaces them; omitting remarks keeps the old text")
     void updateSale_replacesRemarks_onlyWhenProvided() {
         Sale existing = Sale.builder()
+                .saleSource(SaleSource.ADMIN)
                 .id(102L)
                 .invoiceNumber("INV-CRM-102")
                 .saleStatus(SaleStatus.NOT_PROVIDED_OR_ORDER_ONLY_PLACED)
@@ -475,6 +490,7 @@ class SaleServiceTest {
     @DisplayName("Phase2-D1: completing a sale stores the completion remark verbatim")
     void completeSale_storesRemarksVerbatim() {
         Sale existing = Sale.builder()
+                .saleSource(SaleSource.ADMIN)
                 .id(105L)
                 .invoiceNumber("INV-CRM-105")
                 .saleStatus(SaleStatus.NOT_PROVIDED_OR_ORDER_ONLY_PLACED)

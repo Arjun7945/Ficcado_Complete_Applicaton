@@ -77,6 +77,6 @@ export async function PUT(request: Request, props: { params: Promise<{ id: strin
     });
     return Response.json({ success: true, sale: mapSaleResponse(updated) });
   } catch (err: any) {
-    return Response.json({ error: err.message || "Couldn't update sale." }, { status: 500 });
+    return Response.json({ error: err.message || "Couldn't update sale." }, { status: typeof err?.status === 'number' ? err.status : 500 });
   }
 }

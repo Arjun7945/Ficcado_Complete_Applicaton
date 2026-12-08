@@ -72,6 +72,16 @@ public class GlobalExceptionHandler {
         return pd;
     }
 
+    @ExceptionHandler(SaleEditForbiddenException.class)
+    public ProblemDetail handleSaleEditForbidden(SaleEditForbiddenException ex) {
+        log.warn("SaleEditForbiddenException: {}", ex.getMessage());
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        pd.setType(URI.create("urn:ficcado:sale-edit-forbidden"));
+        pd.setTitle("Sale Edit Not Allowed");
+        pd.setProperty("timestamp", Instant.now());
+        return pd;
+    }
+
     @ExceptionHandler(SaleLockedException.class)
     public ProblemDetail handleSaleLocked(SaleLockedException ex) {
         log.warn("SaleLockedException: {}", ex.getMessage());

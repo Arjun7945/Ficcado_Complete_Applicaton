@@ -100,6 +100,16 @@ public class SaleController {
     }
 
     @PreAuthorize("hasAnyRole('SUPERADMIN', 'ADMIN')")
+    @PatchMapping("/{id}/delivery")
+    @Operation(summary = "Update delivery status and tracking; the only edit allowed on website, WhatsApp and custom sales")
+    public ResponseEntity<SaleDto.SaleResponse> updateDelivery(@PathVariable Long id,
+                                                               @Valid @RequestBody SaleDto.DeliveryUpdateRequest request,
+                                                               @AuthenticationPrincipal Admin admin) {
+        log.info("REST request to update delivery of sale [id={}]", id);
+        return ResponseEntity.ok(SaleMapper.toResponse(saleService.updateDelivery(id, request, admin)));
+    }
+
+    @PreAuthorize("hasAnyRole('SUPERADMIN', 'ADMIN')")
     @PostMapping("/{id}/add-items")
     @Operation(summary = "Add items to existing sale and deduct stock")
     public ResponseEntity<SaleDto.SaleResponse> addItems(@PathVariable Long id,

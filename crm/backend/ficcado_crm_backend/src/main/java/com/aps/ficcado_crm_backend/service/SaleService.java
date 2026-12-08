@@ -5,6 +5,8 @@ import com.aps.ficcado_crm_backend.entity.Customer;
 import com.aps.ficcado_crm_backend.entity.Item;
 import com.aps.ficcado_crm_backend.entity.Sale;
 import com.aps.ficcado_crm_backend.entity.SaleLineItem;
+import com.aps.ficcado_crm_backend.entity.SaleStatusHistory;
+import com.aps.ficcado_crm_backend.dto.SaleDto;
 import com.aps.ficcado_crm_backend.entity.enums.DeliveryStatus;
 import com.aps.ficcado_crm_backend.entity.enums.FulfilmentSource;
 import com.aps.ficcado_crm_backend.entity.enums.InventoryTransactionType;
@@ -15,12 +17,15 @@ import com.aps.ficcado_crm_backend.entity.Replacement;
 import com.aps.ficcado_crm_backend.entity.ReturnRefund;
 import com.aps.ficcado_crm_backend.entity.enums.RefundStatus;
 import com.aps.ficcado_crm_backend.entity.enums.ReplacementStatus;
+import com.aps.ficcado_crm_backend.exception.BusinessRuleException;
+import com.aps.ficcado_crm_backend.exception.SaleEditForbiddenException;
 import com.aps.ficcado_crm_backend.exception.SaleLockedException;
 import com.aps.ficcado_crm_backend.mapper.SaleMapper;
 import com.aps.ficcado_crm_backend.repository.ItemRepository;
 import com.aps.ficcado_crm_backend.repository.ReplacementRepository;
 import com.aps.ficcado_crm_backend.repository.ReturnRefundRepository;
 import com.aps.ficcado_crm_backend.repository.SaleRepository;
+import com.aps.ficcado_crm_backend.repository.SaleStatusHistoryRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -31,8 +36,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Core sale lifecycle service.
@@ -60,6 +68,7 @@ public class SaleService {
     private final ReviewService reviewService;
     private final ReplacementRepository replacementRepository;
     private final ReturnRefundRepository returnRefundRepository;
+    private final SaleStatusHistoryRepository saleStatusHistoryRepository;
 
 
     // ── Creation ──────────────────────────────────────────────────────────────
@@ -191,6 +200,7 @@ public class SaleService {
                 performedByAdmin != null ? performedByAdmin.getId() : "system");
         Sale existing = saleRepository.findById(saleId)
                 .orElseThrow(() -> new IllegalArgumentException("Sale not found: " + saleId));
+        requireFullEditAllowed(existing);
 
         if (isSaleLocked(existing)) {
             throw new SaleLockedException(
@@ -231,9 +241,7 @@ public class SaleService {
         if (incoming.getTransactionId() != null) {
             existing.setTransactionId(incoming.getTransactionId());
         }
-        if (incoming.getDeliveryStatus() != null) {
-            existing.setDeliveryStatus(incoming.getDeliveryStatus());
-        }
+        // Delivery status is changed only by updateDelivery/markSaleCompleted, which record it in sale_status_history.
         if (incoming.getDeliveryChargeEnabled() != null) {
             existing.setDeliveryChargeEnabled(incoming.getDeliveryChargeEnabled());
         }
@@ -288,6 +296,7 @@ public class SaleService {
     public Sale addItemsToSale(Long saleId, List<SaleLineItem> itemsToAdd, Admin performedByAdmin) {
         Sale sale = saleRepository.findById(saleId)
                 .orElseThrow(() -> new IllegalArgumentException("Sale not found: " + saleId));
+        requireFullEditAllowed(sale);
 
         if (isSaleLocked(sale)) {
             throw new SaleLockedException("Cannot modify a locked sale.");
@@ -348,6 +357,77 @@ public class SaleService {
                 "Added " + itemsToAdd.size() + " item(s) to invoice " + saved.getInvoiceNumber() + " by " + performedByAdmin.getAdminName());
 
         return saved;
+    }
+
+    // ── Delivery (every source) ───────────────────────────────────────────────
+
+    /** Delivery statuses after which the order cannot move again. */
+    private static final Set<DeliveryStatus> FINAL_DELIVERY_STATUSES = EnumSet.of(DeliveryStatus.CANCELLED, DeliveryStatus.RETURNED);
+
+    /**
+     * The one edit allowed on every sale (C4). Records each status change in sale_status_history (shown to the
+     * customer) and sales_logs (internal audit). Moving an unconfirmed WhatsApp order out of PENDING is the admin's
+     * confirmation, so it takes the stock that was not taken when the order was saved.
+     */
+    @Transactional
+    public Sale updateDelivery(Long saleId, SaleDto.DeliveryUpdateRequest request, Admin performedByAdmin) {
+        Sale sale = findByIdOrThrow(saleId);
+        DeliveryStatus from = sale.getDeliveryStatus();
+        DeliveryStatus to = parseDeliveryStatusStrict(request.deliveryStatus());
+        boolean statusChanged = from != to;
+
+        if (statusChanged && FINAL_DELIVERY_STATUSES.contains(from)) {
+            throw new BusinessRuleException("Sale " + sale.getInvoiceNumber() + " is " + from.name()
+                    + "; its delivery status can no longer change.");
+        }
+        if (statusChanged && sale.getStockDeductedAt() == null && !sale.getSaleSource().takesStockOnCreation()
+                && to != DeliveryStatus.PENDING && to != DeliveryStatus.CANCELLED) {
+            takeStock(sale, performedByAdmin);
+        }
+
+        sale.setDeliveryStatus(to);
+        sale.setCourierName(SaleMapper.textOrNull(request.courierName()));
+        sale.setTrackingNumber(SaleMapper.textOrNull(request.trackingNumber()));
+        sale.setTrackingUrl(SaleMapper.textOrNull(request.trackingUrl()));
+        sale.setExpectedDeliveryDate(request.expectedDeliveryDate());
+        sale.setUpdatedByAdmin(performedByAdmin);
+        Sale saved = saleRepository.save(sale);
+
+        recordDeliveryChange(saved, from, performedByAdmin, request.note());
+        return saved;
+    }
+
+    /** Writes the customer-visible history row and the internal audit entry when the delivery status moved. */
+    private void recordDeliveryChange(Sale saved, DeliveryStatus from, Admin performedByAdmin, String note) {
+        DeliveryStatus to = saved.getDeliveryStatus();
+        if (from == to) {
+            return;
+        }
+        saleStatusHistoryRepository.save(SaleStatusHistory.builder()
+                .sale(saved)
+                .fromStatus(from)
+                .toStatus(to)
+                .changedBy(performedByAdmin)
+                .note(SaleMapper.textOrNull(note))
+                .build());
+        salesLogService.log(performedByAdmin, "Sales", "DELIVERY_STATUS", saved.getInvoiceNumber(),
+                "Delivery status of " + saved.getInvoiceNumber() + " changed from " + from + " to " + to
+                        + " by " + (performedByAdmin != null ? performedByAdmin.getAdminName() : "System"));
+    }
+
+    private static DeliveryStatus parseDeliveryStatusStrict(String value) {
+        try {
+            return DeliveryStatus.valueOf(value.trim());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Unknown delivery status: " + value);
+        }
+    }
+
+    private static void requireFullEditAllowed(Sale sale) {
+        if (!sale.getSaleSource().fullEditAllowed()) {
+            throw new SaleEditForbiddenException("Only the delivery details can be changed for "
+                    + sale.getSaleSource().name().toLowerCase(Locale.ROOT) + " sales.");
+        }
     }
 
     // ── Replace / Refund request (lock) ──────────────────────────────────────
@@ -434,6 +514,7 @@ public class SaleService {
         sale.setSaleStatus(SaleStatus.PURCHASE_SATISFIED_AND_ORDER_COMPLETED);
         sale.setFulfilmentRequestStatus("Completed");
 
+        DeliveryStatus previousDelivery = sale.getDeliveryStatus();
         if (deliveryStatus != null && !deliveryStatus.isBlank()) {
             sale.setDeliveryStatus(DeliveryStatus.fromString(deliveryStatus));
         } else {
@@ -470,6 +551,7 @@ public class SaleService {
         sale.setUpdatedByAdmin(performedByAdmin);
 
         Sale saved = saleRepository.save(sale);
+        recordDeliveryChange(saved, previousDelivery, performedByAdmin, null);
         checkAndTriggerReviewTokens(saved);
 
         activityLogService.log(performedByAdmin, "COMPLETE", "SALES", "sales",

@@ -20,6 +20,7 @@ import { calculateSaleTotalAmount } from '@/lib/salesPricing';
 import { formatISTDateTime } from '@/lib/dateUtils';
 import { PaymentMode, PAYMENT_MODE_OPTIONS, PAYMENT_MODE_LABELS, SaleSource, SALE_SOURCE_LABELS } from '@/lib/enums';
 import { displayText } from '@/lib/format';
+import DeliveryUpdateForm from '@/components/DeliveryUpdateForm';
 
 interface Sale {
   rowIndex:             number;
@@ -54,6 +55,9 @@ interface Sale {
   paidAt?:              string | null;
   courierName?:         string | null;
   trackingNumber?:      string | null;
+  trackingUrl?:         string | null;
+  expectedDeliveryDate?: string | null;
+  fullEditAllowed?:     boolean;
 }
 
 export default function SaleDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -227,6 +231,7 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
     sale.saleStatus === 'REPLACE_REQUESTED' ||
     sale.saleStatus === 'REFUND_REQUESTED'
   ) : false;
+  const fullEditAllowed = sale?.fullEditAllowed === true;
 
   // Calculate live items subtotal from sale itemPrices or totalAmount
   const itemsPricesArr = (sale?.itemPrices || '').split(',').map((p) => parseFloat(p.trim()) || 0);
@@ -285,7 +290,6 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
           modeOfPayment:        paymentStatus === 'Paid' ? (modeOfPayment || null) : null,
           transactionId:        paymentStatus === 'Paid' ? (transactionId.trim() || null) : null,
           saleStatus:           targetSaleStatus,
-          deliveryStatus,
           deliveryChargeToggle,
           deliveryChargeAmount: deliveryChargeToggle ? parseFloat(deliveryChargeAmount || '0') : 0,
           totalAmount:          livePricing.grandTotal,
@@ -619,7 +623,7 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
           flexWrap: 'wrap',
         }}>
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 16 }}>Purchased Items</h2>
-          {!isLocked && (
+          {!isLocked && fullEditAllowed && (
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -884,10 +888,25 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
         })()}
       </div>
 
-      {/* Edit Form */}
+      {sale && (
+        <DeliveryUpdateForm
+          key={`${sale.version}-${sale.deliveryStatus}`}
+          invoiceNumber={sale.invoiceNumber}
+          initial={sale}
+          disabled={isLocked}
+          onSaved={loadSale}
+        />
+      )}
+
+      {/* Edit Form: only for sources whose policy allows a full edit (backend returns 403 otherwise) */}
+      {!fullEditAllowed ? (
+        <p className="card" style={{ fontSize: 13, color: "var(--color-ink-muted)" }}>
+          {sale?.saleSource ? SALE_SOURCE_LABELS[sale.saleSource] : "This"} sales come from the customer: only the delivery details above can be changed.
+        </p>
+      ) : (
       <form onSubmit={handleSaveChanges} className="card">
         <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 16, marginBottom: 16, borderBottom: '1px solid var(--color-border)', paddingBottom: 8 }}>
-          Edit Customer & Delivery Details
+          Edit Customer & Payment Details
         </h2>
 
         <fieldset disabled={isLocked} style={{ border: 'none', padding: 0, margin: 0 }}>
@@ -926,21 +945,6 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
           </div>
 
           <div className="grid-form-2">
-            <div className="form-group">
-              <label className="form-label">Delivery Status</label>
-              <select
-                className="form-select"
-                value={deliveryStatus}
-                onChange={(e) => setDeliveryStatus(e.target.value)}
-              >
-                <option value="Packed & Ready for Shipment">Packed & Ready for Shipment</option>
-                <option value="In Transit">In Transit</option>
-                <option value="Order Delivered Successfully">Order Delivered Successfully</option>
-                <option value="Order Missing">Order Missing</option>
-                <option value="Order Failed to Deliver & Returning Back">Order Failed to Deliver & Returning Back</option>
-              </select>
-            </div>
-
             <div className="form-group" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13 }}>
                 <input
@@ -1033,6 +1037,7 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
           )}
         </fieldset>
       </form>
+      )}
 
       {/* Confirmation Dialogs for Replace / Return & Refund Requests */}
       {confirmAction && (

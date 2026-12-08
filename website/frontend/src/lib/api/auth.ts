@@ -39,7 +39,6 @@ export interface CustomerOrderLineItem {
   size: string;
   quantity: number;
   priceEach: number;
-  itemImage?: string;
 }
 
 export interface CustomerOrder {
@@ -48,8 +47,8 @@ export interface CustomerOrder {
   saleStatus: string;
   paymentStatus: string;
   deliveryStatus: string;
-  courierPartner?: string;
-  trackingNumber?: string;
+  courierPartner: string | null;
+  trackingNumber: string | null;
   subtotal: number;
   deliveryCharge: number;
   grandTotal: number;
@@ -260,17 +259,44 @@ export async function deleteCustomerAddress(addressId: number): Promise<boolean>
 }
 
 /**
- * Fetches orders placed by the authenticated customer.
+ * Fetches orders placed by the authenticated customer. Throws on failure, so the page can show an error
+ * instead of "no orders".
  */
 export async function getCustomerOrders(): Promise<CustomerOrder[]> {
+  const res = await apiClient<{ success: boolean; data: CustomerOrder[] }>(
+    API_CONFIG.routes.customerOrders,
+    { timeoutMs: 4000, cache: 'no-store' }
+  );
+  return res.data;
+}
+
+export interface CustomerOrderStatusEvent {
+  status: string;
+  changedAt: string;
+}
+
+export interface CustomerOrderDetail {
+  order: CustomerOrder;
+  trackingUrl: string | null;
+  expectedDeliveryDate: string | null;
+  updatedAt: string;
+  timeline: CustomerOrderStatusEvent[];
+}
+
+/**
+ * Fetches one of the authenticated customer's orders with its delivery timeline (Phase 2 W3).
+ * Returns null when the order doesn't exist or belongs to someone else (the server answers 404 for both).
+ */
+export async function getCustomerOrder(id: string): Promise<CustomerOrderDetail | null> {
   try {
-    const res = await apiClient<{ success: boolean; data: CustomerOrder[] }>(
-      API_CONFIG.routes.customerOrders,
-      { timeoutMs: 4000 }
+    const res = await apiClient<{ success: boolean; data: CustomerOrderDetail }>(
+      `${API_CONFIG.routes.customerOrders}/${encodeURIComponent(id)}`,
+      { timeoutMs: 4000, cache: 'no-store' }
     );
-    return res.data || [];
-  } catch {
-    return [];
+    return res.data;
+  } catch (err) {
+    if (err instanceof ApiError && err.statusCode === 404) return null;
+    throw err;
   }
 }
 

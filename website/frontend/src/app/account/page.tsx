@@ -28,6 +28,8 @@ import { useToast } from '@/context/ToastContext';
 import { isSessionExpiredError } from '@/lib/api/client';
 import { CustomerOrder, getCustomerOrders, updateCustomerProfile, addCustomerAddress, deleteCustomerAddress } from '@/lib/api/auth';
 import { normalizePhone, isValidIndianPhone } from '@/lib/phone';
+import { deliveryStatusLabel, paymentStatusLabel } from '@/lib/orderStatus';
+import OrderStatusBadge from '@/components/account/OrderStatusBadge';
 
 type AccountTab = 'orders' | 'addresses' | 'profile';
 
@@ -40,6 +42,8 @@ export default function AccountPage() {
   const [activeTab, setActiveTab] = useState<AccountTab>('orders');
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
+  const [ordersFailed, setOrdersFailed] = useState(false);
+  const [ordersAttempt, setOrdersAttempt] = useState(0);
 
   // Address edit state
   const [newAddress, setNewAddress] = useState('');
@@ -63,11 +67,14 @@ export default function AccountPage() {
     if (isAuthenticated) {
       setLoadingOrders(true);
       getCustomerOrders()
-        .then((data) => setOrders(data))
-        .catch(() => setOrders([]))
+        .then((data) => {
+          setOrders(data);
+          setOrdersFailed(false);
+        })
+        .catch(() => setOrdersFailed(true))
         .finally(() => setLoadingOrders(false));
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, ordersAttempt]);
 
   const handleLogout = async () => {
     await logout();
@@ -161,17 +168,6 @@ export default function AccountPage() {
   };
 
   // Status badge styling
-  const getStatusBadge = (status: string) => {
-    const s = (status || '').toUpperCase();
-    if (s.includes('DELIVERED') || s.includes('PAID') || s.includes('COMPLETED')) {
-      return 'bg-[var(--primary-light)] text-[var(--accent-green)] border border-[var(--accent-green)]/30';
-    }
-    if (s.includes('CANCELLED') || s.includes('FAILED') || s.includes('RETURNED')) {
-      return 'bg-[var(--bg-surface-alt)] text-[var(--accent-red)] border border-[var(--accent-red)]/30';
-    }
-    return 'bg-[var(--primary-light)] text-[var(--primary)] border border-[var(--accent-ice)]';
-  };
-
   if (isLoading) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center p-8 space-y-4">
@@ -338,6 +334,18 @@ export default function AccountPage() {
               <Loader2 size={24} className="animate-spin text-[var(--primary)] mx-auto" />
               <p className="text-xs font-semibold text-[var(--text-muted)]">Fetching your order history...</p>
             </div>
+          ) : ordersFailed ? (
+            <div role="alert" className="p-10 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-light)] text-center space-y-3">
+              <h3 className="text-sm font-bold text-[var(--text-main)]">We couldn&apos;t load your orders</h3>
+              <p className="text-xs text-[var(--text-secondary)]">Please check your connection and try again.</p>
+              <button
+                type="button"
+                onClick={() => setOrdersAttempt((n) => n + 1)}
+                className="h-10 px-5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--text-inverse)] text-xs font-bold cursor-pointer"
+              >
+                Try again
+              </button>
+            </div>
           ) : orders.length === 0 ? (
             <div className="p-10 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-light)] text-center space-y-3">
               <ShoppingBag size={36} className="text-[var(--text-muted)] mx-auto" />
@@ -375,12 +383,8 @@ export default function AccountPage() {
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadge(order.paymentStatus)}`}>
-                        {order.paymentStatus}
-                      </span>
-                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadge(order.deliveryStatus)}`}>
-                        {order.deliveryStatus}
-                      </span>
+                      <OrderStatusBadge status={paymentStatusLabel(order.paymentStatus)} />
+                      <OrderStatusBadge status={deliveryStatusLabel(order.deliveryStatus)} />
                     </div>
                   </div>
 
@@ -421,6 +425,12 @@ export default function AccountPage() {
                           )}
                         </p>
                       )}
+                      <Link
+                        href={`/account/orders/${order.id}`}
+                        className="inline-flex text-[11px] font-bold text-[var(--primary)] hover:underline"
+                      >
+                        Track order →
+                      </Link>
                     </div>
 
                     <div className="flex items-center gap-3">

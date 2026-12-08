@@ -31,8 +31,14 @@ import {
   mergeServerCart,
 } from '@/lib/api/cart';
 import { getBatchProducts } from '@/lib/api/wishlist';
+import {
+  GUEST_CART_STORAGE_KEY,
+  mayPersistGuestCart,
+  readGuestCart,
+  reconcileGuestCart,
+  type CartOwner,
+} from '@/lib/guestCart';
 
-const STORAGE_KEY = 'ficcado-bag-v3';
 const LEGACY_KEYS = ['f' + 'iccado-bag-v2', 'f' + 'iccado-bag', 'f' + 'iccado-bag-v1'];
 
 // ---------------------------------------------------------------------------
@@ -42,6 +48,7 @@ const LEGACY_KEYS = ['f' + 'iccado-bag-v2', 'f' + 'iccado-bag', 'f' + 'iccado-ba
 interface CartState {
   items: CartItem[];
   isHydrated: boolean;
+  owner: CartOwner | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -49,7 +56,7 @@ interface CartState {
 // ---------------------------------------------------------------------------
 
 type CartAction =
-  | { type: 'HYDRATE'; payload: CartItem[] }
+  | { type: 'HYDRATE'; payload: CartItem[]; owner: CartOwner }
   | { type: 'ADD_ITEM'; payload: CartItem }
   | { type: 'REMOVE_ITEM'; index: number }
   | { type: 'CHANGE_QTY'; index: number; delta: number }
@@ -67,6 +74,7 @@ function cartReducer(state: CartState, action: CartAction): CartState {
         ...state,
         items: action.payload,
         isHydrated: true,
+        owner: action.owner,
       };
     }
 
@@ -163,6 +171,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(cartReducer, {
     items: [],
     isHydrated: false,
+    owner: null,
   });
 
   const { isAuthenticated, customer } = useCustomerAuth();
@@ -173,22 +182,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = state.items;
   }, [state.items]);
 
-  // Helper to read valid items from localStorage
-  const readLocalStorageItems = useCallback((): CartItem[] => {
+  // The guest bag as stored in this browser, limited to products still in the public catalog.
+  // If the catalog can't be reached the stored lines are kept: a network blip must not empty the bag.
+  const loadGuestCart = useCallback(async (): Promise<CartItem[]> => {
+    const stored = readGuestCart(localStorage);
+    if (stored.length === 0) return [];
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          return parsed.filter(
-            (i) => i && (typeof i.id === 'number' || typeof i.id === 'string') && typeof i.price === 'number' && i.qty > 0,
-          );
-        }
-      }
-    } catch {
-      // Ignore
+      const catalog = await getBatchProducts(stored.map((i) => Number(i.id)));
+      return reconcileGuestCart(stored, catalog);
+    } catch (err) {
+      console.warn('[Cart] Could not check the guest bag against the catalog:', err);
+      return stored;
     }
-    return [];
   }, []);
 
   // 1. Initial hydration and authentication synchronization
@@ -208,7 +213,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (isAuthenticated) {
         try {
           // If guest items exist in localStorage, merge them into the server cart
-          const guestItems = readLocalStorageItems();
+          const guestItems = readGuestCart(localStorage);
           if (guestItems.length > 0) {
             const mergePayload = guestItems.map((g) => ({
               itemId: Number(g.id),
@@ -219,7 +224,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               console.warn('[Cart] Server cart merge failed:', e),
             );
             try {
-              localStorage.removeItem(STORAGE_KEY);
+              localStorage.removeItem(GUEST_CART_STORAGE_KEY);
             } catch {
               // Ignore
             }
@@ -267,10 +272,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               })
               .filter((i): i is CartItem => i !== null);
 
-            dispatch({ type: 'HYDRATE', payload: hydratedItems });
+            dispatch({ type: 'HYDRATE', payload: hydratedItems, owner: 'customer' });
             return;
           } else if (serverCart && serverCart.items && serverCart.items.length === 0) {
-            dispatch({ type: 'HYDRATE', payload: [] });
+            dispatch({ type: 'HYDRATE', payload: [], owner: 'customer' });
             return;
           }
         } catch (err) {
@@ -280,8 +285,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       // Guest mode or unauthenticated fallback
       if (!isAuthenticated) {
-        const guestItems = readLocalStorageItems();
-        dispatch({ type: 'HYDRATE', payload: guestItems });
+        const guestItems = await loadGuestCart();
+        if (isCancelled) return;
+        dispatch({ type: 'HYDRATE', payload: guestItems, owner: 'guest' });
       }
     }
 
@@ -290,20 +296,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return () => {
       isCancelled = true;
     };
-  }, [isAuthenticated, customer, readLocalStorageItems]);
+  }, [isAuthenticated, customer, loadGuestCart]);
 
-  // Handle logout transition (authenticated -> unauthenticated)
+  // On sign-out, drop the customer's items from view at once; the effect above then loads the guest bag.
+  // CLEAR_CART keeps owner 'customer', so nothing is written to the guest key until that load lands.
   useEffect(() => {
     if (prevAuthRef.current && !isAuthenticated) {
-      // User logged out: clear in-memory cart and read fresh guest state
       dispatch({ type: 'CLEAR_CART' });
-      const guestItems = readLocalStorageItems();
-      dispatch({ type: 'HYDRATE', payload: guestItems });
     }
     prevAuthRef.current = isAuthenticated;
-  }, [isAuthenticated, readLocalStorageItems]);
+  }, [isAuthenticated]);
 
-  // 2. Persist to localStorage only when unauthenticated (guest)
+  // 2. Persist to localStorage only a guest's own items
   useEffect(() => {
     if (isInitialMount.current) {
       isInitialMount.current = false;
@@ -311,14 +315,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
     if (!state.isHydrated) return;
 
-    if (!isAuthenticated) {
+    if (mayPersistGuestCart(state.owner, isAuthenticated)) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+        localStorage.setItem(GUEST_CART_STORAGE_KEY, JSON.stringify(state.items));
       } catch (err) {
         console.warn('[Cart] Error saving guest bag to localStorage:', err);
       }
     }
-  }, [state.items, state.isHydrated, isAuthenticated]);
+  }, [state.items, state.isHydrated, state.owner, isAuthenticated]);
 
   const addToCart = useCallback(
     (
@@ -395,7 +399,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       });
     } else {
       try {
-        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(GUEST_CART_STORAGE_KEY);
       } catch (err) {
         console.warn('[Cart] Error removing bag from localStorage:', err);
       }

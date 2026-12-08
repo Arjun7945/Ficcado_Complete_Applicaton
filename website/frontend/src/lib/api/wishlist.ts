@@ -138,7 +138,7 @@ export async function getBatchProducts(ids: number[]): Promise<Product[]> {
   });
 
   if (!res.ok) {
-    return [];
+    throw new Error(`Failed to load products (HTTP ${res.status})`);
   }
 
   const json = await res.json();
@@ -166,5 +166,5 @@ export async function getBatchProducts(ids: number[]): Promise<Product[]> {
     }));
   }
 
-  return [];
+  throw new Error('Unexpected product list response');
 }

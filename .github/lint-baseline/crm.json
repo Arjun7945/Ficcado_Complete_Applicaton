@@ -1,7 +1,7 @@
 {
-  "baselineErrors": 259,
-  "baselineWarnings": 32,
+  "baselineErrors": 254,
+  "baselineWarnings": 29,
   "module": "crm/ficcado_crm_app",
-  "recordedDate": "2026-11-01",
+  "recordedDate": "2026-12-08",
   "notes": "AUD-10 ratchet baseline for pre-existing ESLint errors. CI fails only if error count exceeds baseline."
 }

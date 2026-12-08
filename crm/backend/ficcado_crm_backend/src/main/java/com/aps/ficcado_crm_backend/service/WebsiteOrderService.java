@@ -9,6 +9,7 @@ import com.aps.ficcado_crm_backend.entity.SaleLineItem;
 import com.aps.ficcado_crm_backend.entity.enums.DeliveryStatus;
 import com.aps.ficcado_crm_backend.entity.enums.FulfilmentSource;
 import com.aps.ficcado_crm_backend.entity.enums.ItemStatus;
+import com.aps.ficcado_crm_backend.entity.enums.PaymentMode;
 import com.aps.ficcado_crm_backend.entity.enums.PaymentStatus;
 import com.aps.ficcado_crm_backend.entity.enums.SaleSource;
 import com.aps.ficcado_crm_backend.entity.enums.SaleStatus;
@@ -161,6 +162,7 @@ public class WebsiteOrderService {
                     .item(item)
                     .itemName(item.getItemName())
                     .size(itemReq.size())
+                    .color(itemReq.color())
                     .quantity(itemReq.quantity())
                     .priceEach(unitPrice)
                     .totalPrice(lineTotal)
@@ -193,7 +195,12 @@ public class WebsiteOrderService {
                 .saleSource(SaleSource.WEBSITE)
                 .saleStatus(SaleStatus.COMPLETED)
                 .paymentStatus(PaymentStatus.PAID)
+                .modeOfPayment(PaymentMode.fromRazorpayMethod(request.paymentMethod()))
                 .transactionId(request.transactionId())
+                .razorpayOrderId(request.razorpayOrderId())
+                .paidAmount(request.amount())
+                .paidAt(request.paidAt())
+                .courierName(request.courierPartner())
                 .deliveryStatus(DeliveryStatus.PENDING)
                 .customerName(custName)
                 .customerEmail(custEmail)

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 public class InternalOrderDto {
@@ -15,9 +16,18 @@ public class InternalOrderDto {
             @NotBlank String itemName,
             @NotBlank String size,
             @NotNull @Positive Integer quantity,
-            @NotNull BigDecimal priceEach
-    ) {}
+            @NotNull BigDecimal priceEach,
+            String color
+    ) {
+        public InternalOrderLineItem(Long itemId, String itemName, String size, Integer quantity, BigDecimal priceEach) {
+            this(itemId, itemName, size, quantity, priceEach, null);
+        }
+    }
 
+    /**
+     * Sent by the payment service after a verified payment.
+     * paymentMethod is Razorpay's raw method ("upi", "card", "netbanking"...); paidAt is when the payment was confirmed.
+     */
     public record CreatePaidSaleRequest(
             @NotBlank String transactionId,
             String razorpayOrderId,
@@ -29,7 +39,9 @@ public class InternalOrderDto {
             String customerAddress,
             BigDecimal deliveryChargeAmount,
             String courierPartner,
-            @NotEmpty List<InternalOrderLineItem> lineItems
+            @NotEmpty List<InternalOrderLineItem> lineItems,
+            String paymentMethod,
+            Instant paidAt
     ) {
         public CreatePaidSaleRequest(
                 String transactionId,
@@ -43,7 +55,7 @@ public class InternalOrderDto {
                 String courierPartner,
                 List<InternalOrderLineItem> lineItems
         ) {
-            this(transactionId, razorpayOrderId, amount, null, customerName, customerEmail, customerPhone, customerAddress, deliveryChargeAmount, courierPartner, lineItems);
+            this(transactionId, razorpayOrderId, amount, null, customerName, customerEmail, customerPhone, customerAddress, deliveryChargeAmount, courierPartner, lineItems, null, null);
         }
     }
 

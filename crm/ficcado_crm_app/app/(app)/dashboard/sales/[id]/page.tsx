@@ -18,7 +18,8 @@ import ErrorMessage, { parseApiError } from '@/components/ErrorMessage';
 import MobileBackButton from '@/components/MobileBackButton';
 import { calculateSaleTotalAmount } from '@/lib/salesPricing';
 import { formatISTDateTime } from '@/lib/dateUtils';
-import { PaymentMode, PAYMENT_MODE_OPTIONS } from '@/lib/enums';
+import { PaymentMode, PAYMENT_MODE_OPTIONS, PAYMENT_MODE_LABELS, SaleSource, SALE_SOURCE_LABELS } from '@/lib/enums';
+import { displayText } from '@/lib/format';
 
 interface Sale {
   rowIndex:             number;
@@ -47,6 +48,12 @@ interface Sale {
   saleClosedBy?:        string;
   discount?:            number;
   itemPrices?:          string;
+  saleSource?:          SaleSource | null;
+  razorpayOrderId?:     string | null;
+  paidAmount?:          number | null;
+  paidAt?:              string | null;
+  courierName?:         string | null;
+  trackingNumber?:      string | null;
 }
 
 export default function SaleDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -537,6 +544,46 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
           <div>
             <div className="form-label" style={{ fontSize: 11 }}>DELIVERY STATUS</div>
             <span className="badge badge-success">{sale?.deliveryStatus}</span>
+          </div>
+
+          <div>
+            <div className="form-label" style={{ fontSize: 11 }}>ORDER SOURCE</div>
+            <span className="badge badge-info">
+              {sale?.saleSource ? SALE_SOURCE_LABELS[sale.saleSource] : displayText(null)}
+            </span>
+          </div>
+
+          <div>
+            <div className="form-label" style={{ fontSize: 11 }}>PAYMENT</div>
+            <div style={{ fontSize: 13 }}>
+              {sale?.modeOfPayment && sale.modeOfPayment in PAYMENT_MODE_LABELS
+                ? PAYMENT_MODE_LABELS[sale.modeOfPayment as PaymentMode]
+                : displayText(null)}
+              {' · Txn '}{displayText(sale?.transactionId)}
+            </div>
+          </div>
+
+          {sale?.saleSource === SaleSource.WEBSITE && (
+            <>
+              <div>
+                <div className="form-label" style={{ fontSize: 11 }}>RAZORPAY ORDER</div>
+                <div style={{ fontSize: 13 }}>{displayText(sale.razorpayOrderId)}</div>
+              </div>
+              <div>
+                <div className="form-label" style={{ fontSize: 11 }}>PAID</div>
+                <div style={{ fontSize: 13 }} className="tabular-nums">
+                  {sale.paidAmount != null ? `₹${sale.paidAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : displayText(null)}
+                  {' · '}{formatISTDateTime(sale.paidAt)}
+                </div>
+              </div>
+            </>
+          )}
+
+          <div>
+            <div className="form-label" style={{ fontSize: 11 }}>COURIER / TRACKING</div>
+            <div style={{ fontSize: 13 }}>
+              {displayText(sale?.courierName)}{' · '}{displayText(sale?.trackingNumber)}
+            </div>
           </div>
         </div>
 

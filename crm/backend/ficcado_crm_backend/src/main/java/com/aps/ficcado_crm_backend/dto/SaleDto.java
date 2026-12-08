@@ -5,6 +5,7 @@ import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -19,7 +20,8 @@ public class SaleDto {
             @NotBlank(message = "Size is required for each line item") String size,
             @Min(value = 1, message = "Quantity must be at least 1") int quantity,
             BigDecimal priceEach,
-            BigDecimal totalPrice
+            BigDecimal totalPrice,
+            @Size(max = 50, message = "Colour must not exceed 50 characters") String color
     ) {}
 
     public record AddItemsRequest(
@@ -58,7 +60,9 @@ public class SaleDto {
             @DecimalMin(value = "0.0", message = "Total amount must be 0 or greater") BigDecimal totalAmount,
             String receivedBy,
             String remarks,
-            @NotEmpty(message = "At least one line item is required") List<@Valid LineItemRequest> lineItems
+            @NotEmpty(message = "At least one line item is required") List<@Valid LineItemRequest> lineItems,
+            /** ADMIN (default), WHATSAPP or CUSTOM. WEBSITE sales only come from verified payments. */
+            String saleSource
     ) {}
 
     public record LineItemResponse(
@@ -66,6 +70,7 @@ public class SaleDto {
             Long itemId,
             String itemName,
             String size,
+            String color,
             int quantity,
             BigDecimal priceEach,
             BigDecimal totalPrice
@@ -74,6 +79,7 @@ public class SaleDto {
     public record SaleResponse(
             Long id,
             String invoiceNumber,
+            String saleSource,
             Long customerId,
             String customerName,
             String customerPhoneNumber,
@@ -83,7 +89,14 @@ public class SaleDto {
             String paymentStatus,
             String modeOfPayment,
             String transactionId,
+            String razorpayOrderId,
+            BigDecimal paidAmount,
+            Instant paidAt,
             String deliveryStatus,
+            String courierName,
+            String trackingNumber,
+            String trackingUrl,
+            LocalDate expectedDeliveryDate,
             boolean deliveryChargeEnabled,
             BigDecimal deliveryChargeAmount,
             String fulfilmentSource,

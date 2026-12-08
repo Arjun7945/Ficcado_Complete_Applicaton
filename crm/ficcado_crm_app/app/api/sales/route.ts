@@ -1,5 +1,9 @@
 import { apiClient } from '@/lib/apiClient';
 import { mapSaleResponse } from '@/lib/saleMapper';
+import { z } from 'zod';
+import { SaleSource } from '@/lib/enums';
+
+const AdminSaleSourceSchema = z.enum([SaleSource.ADMIN, SaleSource.WHATSAPP, SaleSource.CUSTOM]).default(SaleSource.ADMIN);
 
 export const dynamic = 'force-dynamic';
 
@@ -121,6 +125,10 @@ export async function POST(request: Request) {
     const customerEmail = body.customerEmail || null;
     const receivedBy = body.receivedBy || null;
     const remarks = body.remarks || null;
+    const source = AdminSaleSourceSchema.safeParse(body.saleSource ?? undefined);
+    if (!source.success) {
+      return Response.json({ error: 'Choose a valid order source.' }, { status: 400 });
+    }
     const fulfilmentRequestStatus = body.fulfilmentRequestStatus || body.fulfilmentStatus || 'Normal';
 
     const payload = {
@@ -143,6 +151,7 @@ export async function POST(request: Request) {
       totalAmount: parseFloat(body.totalAmount || 0),
       receivedBy,
       remarks,
+      saleSource: source.data,
       lineItems,
     };
 

@@ -34,6 +34,7 @@ public final class SaleMapper {
                 li.getItem() != null ? li.getItem().getId() : null,
                 li.getItemName(),
                 li.getSize(),
+                li.getColor(),
                 li.getQuantity(),
                 li.getPriceEach(),
                 li.getTotalPrice()
@@ -68,6 +69,7 @@ public final class SaleMapper {
         return new SaleDto.SaleResponse(
                 s.getId(),
                 s.getInvoiceNumber(),
+                s.getSaleSource().name(),
                 s.getCustomer() != null ? s.getCustomer().getId() : null,
                 s.getCustomerName(),
                 s.getCustomerPhoneNumber(),
@@ -77,7 +79,14 @@ public final class SaleMapper {
                 s.getPaymentStatus().name(),
                 s.getModeOfPayment() != null ? s.getModeOfPayment().name() : null,
                 s.getTransactionId(),
+                s.getRazorpayOrderId(),
+                s.getPaidAmount(),
+                s.getPaidAt(),
                 s.getDeliveryStatus().name(),
+                s.getCourierName(),
+                s.getTrackingNumber(),
+                s.getTrackingUrl(),
+                s.getExpectedDeliveryDate(),
                 Boolean.TRUE.equals(s.getDeliveryChargeEnabled()),
                 s.getDeliveryChargeAmount(),
                 s.getFulfilmentSource() != null ? s.getFulfilmentSource().name() : null,
@@ -111,6 +120,24 @@ public final class SaleMapper {
         return trimmed.isEmpty() || NOT_PROVIDED.contains(trimmed.toLowerCase(Locale.ROOT)) ? null : trimmed;
     }
 
+    /**
+     * Sources an admin may record through "New Sale". WEBSITE is excluded: those sales only
+     * come from a server-verified payment, so an admin can't create one that looks paid online.
+     */
+    static SaleSource adminSaleSource(String requested) {
+        if (requested == null || requested.isBlank()) return SaleSource.ADMIN;
+        SaleSource source;
+        try {
+            source = SaleSource.valueOf(requested.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Unknown sale source: " + requested);
+        }
+        if (source == SaleSource.WEBSITE) {
+            throw new IllegalArgumentException("Website sales are created only from verified online payments.");
+        }
+        return source;
+    }
+
     public static Sale toEntity(SaleDto.SaleRequest r, Admin admin,
                                 ItemRepository itemRepository, AdminRepository adminRepository) {
         PaymentMode modeOfPayment = PaymentMode.parseOrNull(r.modeOfPayment());
@@ -128,7 +155,7 @@ public final class SaleMapper {
 
         Sale sale = Sale.builder()
                 .invoiceNumber(r.invoiceNumber())
-                .saleSource(SaleSource.ADMIN)
+                .saleSource(adminSaleSource(r.saleSource()))
                 .customerName(r.customerName() != null && !r.customerName().isBlank() ? r.customerName().trim() : "Walk-in Customer")
                 .customerPhoneNumber(r.customerPhoneNumber())
                 .customerAddress(customerAddress)
@@ -179,6 +206,7 @@ public final class SaleMapper {
                 .item(item)
                 .itemName(item != null ? item.getItemName() : li.itemName())
                 .size(li.size())
+                .color(textOrNull(li.color()))
                 .quantity(li.quantity())
                 .priceEach(li.priceEach() != null ? li.priceEach() : BigDecimal.ZERO)
                 .totalPrice(li.totalPrice() != null ? li.totalPrice() : BigDecimal.ZERO)

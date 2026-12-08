@@ -25,3 +25,19 @@ describe('mapSaleResponse (Phase2-F5)', () => {
     expect(sale.receivedBy).toBeNull();
   });
 });
+
+describe('mapSaleResponse (Phase2-C1)', () => {
+  it('passes through the sale source and the payment and tracking fields', () => {
+    const sale = mapSaleResponse({
+      invoiceNumber: 'FIC-2', saleSource: 'WEBSITE', razorpayOrderId: 'order_1', paidAmount: 1549,
+      paidAt: '2026-12-08T06:30:00Z', courierName: 'Express', trackingNumber: null, lineItems: [], remarks: null,
+    });
+    expect(sale.saleSource).toBe('WEBSITE');
+    expect(sale.razorpayOrderId).toBe('order_1');
+    expect(sale.paidAmount).toBe(1549);
+    expect(sale.paidAt).toBe('2026-12-08T06:30:00Z');
+    expect(sale.courierName).toBe('Express');
+    expect(sale.trackingNumber).toBeNull();
+    expect(sale.remarks).toBeNull();
+  });
+});

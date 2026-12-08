@@ -145,6 +145,25 @@ export const PAYMENT_MODE_LABELS: Record<PaymentMode, string> = {
 
 export const PAYMENT_MODE_OPTIONS = getUniqueEnumOptions(PAYMENT_MODE_LABELS);
 
+// 5b. Sale Source — mirrors the backend SaleSource enum (sales.sale_source).
+export enum SaleSource {
+  ADMIN = 'ADMIN',
+  WEBSITE = 'WEBSITE',
+  WHATSAPP = 'WHATSAPP',
+  CUSTOM = 'CUSTOM',
+}
+
+export const SALE_SOURCE_LABELS: Record<SaleSource, string> = {
+  [SaleSource.ADMIN]: 'Admin',
+  [SaleSource.WEBSITE]: 'Website',
+  [SaleSource.WHATSAPP]: 'WhatsApp',
+  [SaleSource.CUSTOM]: 'Custom Order',
+};
+
+/** Website sales are created only from verified payments, so "New Sale" never offers WEBSITE. */
+export const ADMIN_SALE_SOURCE_OPTIONS = getUniqueEnumOptions(SALE_SOURCE_LABELS)
+  .filter(({ value }) => value !== SaleSource.WEBSITE);
+
 // 6. Replacement Status
 export enum ReplacementStatus {
   REPLACEMENT_APPROVED = 'REPLACEMENT_APPROVED',

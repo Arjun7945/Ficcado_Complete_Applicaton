@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Admin "New Sale" path against the real database, so unique indexes and CHECK constraints apply. */
 @SpringBootTest
@@ -72,7 +73,30 @@ class AdminSaleCreationIntegrationTest {
         assertThat(second.getModeOfPayment()).isNull();
     }
 
+
+    @Test
+    @DisplayName("Phase2-C1/D3: an admin records a custom order as CUSTOM, and its colour is kept on the line item")
+    void adminCanRecordCustomOrder() {
+        Sale sale = saleService.createSale(SaleMapper.toEntity(request("custom", "Maroon"), admin, itemRepository, adminRepository), admin);
+
+        assertThat(sale.getSaleSource()).isEqualTo(SaleSource.CUSTOM);
+        assertThat(sale.getLineItems().get(0).getColor()).isEqualTo("Maroon");
+    }
+
+    @Test
+    @DisplayName("Phase2-C1: an admin cannot create a sale that claims to be a website order")
+    void adminCannotCreateWebsiteSale() {
+        assertThatThrownBy(() -> SaleMapper.toEntity(request("WEBSITE", null), admin, itemRepository, adminRepository))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> SaleMapper.toEntity(request("INSTAGRAM", null), admin, itemRepository, adminRepository))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     private SaleDto.SaleRequest requestWithoutOptionalFields() {
+        return request(null, null);
+    }
+
+    private SaleDto.SaleRequest request(String saleSource, String color) {
         String phone = "9" + ThreadLocalRandom.current().nextLong(100_000_000L, 999_999_999L);
         return new SaleDto.SaleRequest(
                 "FIC-TEST-" + System.nanoTime(), "Walk-in Tester", phone,
@@ -81,6 +105,6 @@ class AdminSaleCreationIntegrationTest {
                 false, BigDecimal.ZERO, "TAKE_FROM_INVENTORY", null, null, null,
                 BigDecimal.ZERO, new BigDecimal("500.00"), null, null,
                 List.of(new SaleDto.LineItemRequest(item.getId(), item.getItemName(), "M", 1,
-                        new BigDecimal("500.00"), new BigDecimal("500.00"))));
+                        new BigDecimal("500.00"), new BigDecimal("500.00"), color)), saleSource);
     }
 }

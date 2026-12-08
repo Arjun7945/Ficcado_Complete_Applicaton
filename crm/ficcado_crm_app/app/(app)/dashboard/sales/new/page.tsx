@@ -20,7 +20,7 @@ import { useRouter } from 'next/navigation';
 import LoadingGecko from '@/components/LoadingGecko';
 import ErrorMessage, { parseApiError } from '@/components/ErrorMessage';
 import MobileBackButton from '@/components/MobileBackButton';
-import { SaleStatus, DeliveryStatus, DELIVERY_STATUS_OPTIONS, PaymentStatus, PAYMENT_STATUS_OPTIONS, PaymentMode, PAYMENT_MODE_OPTIONS } from '@/lib/enums';
+import { SaleStatus, DeliveryStatus, DELIVERY_STATUS_OPTIONS, PaymentStatus, PAYMENT_STATUS_OPTIONS, PaymentMode, PAYMENT_MODE_OPTIONS, SaleSource, ADMIN_SALE_SOURCE_OPTIONS } from '@/lib/enums';
 import { displayText } from '@/lib/format';
 
 
@@ -91,6 +91,7 @@ export default function NewSalePage() {
   const [paymentStatus, setPaymentStatus] = useState<string>(PaymentStatus.NOT_PAID);
   const [modeOfPayment, setModeOfPayment] = useState<string>(PaymentMode.CASH);
   const [transactionId, setTransactionId] = useState('');
+  const [saleSource, setSaleSource] = useState<string>(SaleSource.ADMIN);
 
 
   const [submitting, setSubmitting] = useState(false);
@@ -301,6 +302,7 @@ export default function NewSalePage() {
         fulfilmentSource: fulfilmentSource || 'Take from Inventory',
         receivedBy: null,
         remarks: null,
+        saleSource,
       };
 
       const res = await fetch('/api/sales', {
@@ -771,6 +773,18 @@ export default function NewSalePage() {
           </div>
 
           <div className="grid-form-2">
+            <div className="form-group">
+              <label className="form-label">Order Source *</label>
+              <select
+                className="form-select"
+                value={saleSource}
+                onChange={(e) => setSaleSource(e.target.value)}
+              >
+                {ADMIN_SALE_SOURCE_OPTIONS.map(({ value, label }) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </div>
             <div className="form-group">
               <label className="form-label">Payment Status *</label>
               <select

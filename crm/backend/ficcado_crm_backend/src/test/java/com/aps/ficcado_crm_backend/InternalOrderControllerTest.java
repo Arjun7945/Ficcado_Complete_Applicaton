@@ -6,7 +6,10 @@ import com.aps.ficcado_crm_backend.entity.CustomerAddress;
 import com.aps.ficcado_crm_backend.entity.Inventory;
 import com.aps.ficcado_crm_backend.entity.Item;
 import com.aps.ficcado_crm_backend.entity.Sale;
+import com.aps.ficcado_crm_backend.entity.enums.DeliveryStatus;
 import com.aps.ficcado_crm_backend.entity.enums.ItemStatus;
+import com.aps.ficcado_crm_backend.entity.enums.PaymentMode;
+import com.aps.ficcado_crm_backend.entity.enums.PaymentStatus;
 import com.aps.ficcado_crm_backend.entity.enums.SaleSource;
 import com.aps.ficcado_crm_backend.entity.enums.SaleStatus;
 import com.aps.ficcado_crm_backend.repository.CustomerRepository;
@@ -26,6 +29,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -226,6 +230,50 @@ class InternalOrderControllerTest {
     }
 
     @Test
+    @DisplayName("Phase2-C1 test 1: a paid website order records every payment and fulfilment field")
+    void paidWebsiteOrder_recordsAllPaymentFields() throws Exception {
+        when(saleRepository.findByTransactionId(anyString())).thenReturn(Optional.empty());
+        Item item = Item.builder().id(1L).itemName("Chosen").priceOfItem(BigDecimal.valueOf(1499))
+                .currentStatus(ItemStatus.ACTIVE).build();
+        when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
+        when(inventoryRepository.findByItemIdAndSizeForUpdate(1L, "L"))
+                .thenReturn(Optional.of(Inventory.builder().id(10L).item(item).size("L").totalQuantity(5).build()));
+        when(saleService.createSale(any(), isNull())).thenReturn(Sale.builder().id(102L).invoiceNumber("FIC-INV-102")
+                .totalAmount(BigDecimal.valueOf(1549)).saleStatus(SaleStatus.COMPLETED).build());
+
+        Instant paidAt = Instant.parse("2026-12-08T06:30:00Z");
+        CreatePaidSaleRequest request = new CreatePaidSaleRequest(
+                "pay_full_123", "order_full_123", BigDecimal.valueOf(1549), null,
+                "Tester", "test@ficcado.in", "9876543210", "Aluva, Kerala",
+                BigDecimal.valueOf(50), "Express Surface Logistics",
+                List.of(new InternalOrderLineItem(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499), "Black")),
+                "upi", paidAt);
+
+        mockMvc.perform(post("/api/internal/orders/website-orders")
+                        .header("X-Internal-Secret", SECRET)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<Sale> captor = ArgumentCaptor.forClass(Sale.class);
+        verify(saleService).createSale(captor.capture(), isNull());
+        Sale sale = captor.getValue();
+        assertEquals(SaleSource.WEBSITE, sale.getSaleSource());
+        assertEquals("pay_full_123", sale.getTransactionId());
+        assertEquals("order_full_123", sale.getRazorpayOrderId());
+        assertEquals(0, BigDecimal.valueOf(1549).compareTo(sale.getTotalAmount()));
+        assertEquals(0, BigDecimal.valueOf(1549).compareTo(sale.getPaidAmount()));
+        assertEquals(paidAt, sale.getPaidAt());
+        assertEquals(PaymentMode.UPI, sale.getModeOfPayment());
+        assertEquals(PaymentStatus.PAID, sale.getPaymentStatus());
+        assertEquals(DeliveryStatus.PENDING, sale.getDeliveryStatus());
+        assertEquals("Express Surface Logistics", sale.getCourierName());
+        assertEquals(0, BigDecimal.valueOf(50).compareTo(sale.getDeliveryChargeAmount()));
+        assertEquals("Black", sale.getLineItems().get(0).getColor());
+        assertEquals("L", sale.getLineItems().get(0).getSize());
+    }
+
+    @Test
     @DisplayName("createPaidSale returns 409 Conflict when item is out of stock")
     void returns409WhenOutOfStock() throws Exception {
         when(saleRepository.findByTransactionId(anyString())).thenReturn(Optional.empty());
@@ -349,7 +397,9 @@ class InternalOrderControllerTest {
                 "Some Address",
                 BigDecimal.ZERO,
                 "Shiprocket",
-                List.of(new InternalOrderLineItem(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499)))
+                List.of(new InternalOrderLineItem(1L, "Chosen", "L", 1, BigDecimal.valueOf(1499))),
+                null,
+                null
         );
 
         mockMvc.perform(post("/api/internal/orders/website-orders")

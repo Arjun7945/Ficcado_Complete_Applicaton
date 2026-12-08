@@ -12,6 +12,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.Spy;
+import com.aps.ficcado_crm_backend.mapper.ItemMapper;
+import com.aps.ficcado_crm_backend.mapper.MediaUrls;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -32,6 +35,9 @@ class PublicProductServiceTest {
 
     @Mock
     private InventoryRepository inventoryRepository;
+
+    @Spy
+    private MediaUrls mediaUrls = new MediaUrls("http://gateway.test");
 
     @InjectMocks
     private PublicProductService publicProductService;

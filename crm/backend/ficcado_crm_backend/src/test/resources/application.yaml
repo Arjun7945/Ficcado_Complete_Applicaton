@@ -24,6 +24,8 @@ spring:
       name: disabled
 
 app:
+  media:
+    public-base-url: http://localhost:8000
   jwt:
     secret: ${JWT_SECRET:ficcado-jwt-secret-key-32-bytes-minimum-length-for-hs256!}
   cors:

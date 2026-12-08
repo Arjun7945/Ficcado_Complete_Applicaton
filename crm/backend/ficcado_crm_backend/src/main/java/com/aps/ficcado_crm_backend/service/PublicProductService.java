@@ -3,6 +3,7 @@ package com.aps.ficcado_crm_backend.service;
 import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicCategoryResponse;
 import com.aps.ficcado_crm_backend.dto.PublicProductDto.PublicProductResponse;
 import com.aps.ficcado_crm_backend.entity.Inventory;
+import com.aps.ficcado_crm_backend.mapper.MediaUrls;
 import com.aps.ficcado_crm_backend.entity.Item;
 import com.aps.ficcado_crm_backend.entity.ItemColor;
 import com.aps.ficcado_crm_backend.entity.ItemImage;
@@ -40,6 +41,7 @@ public class PublicProductService {
 
     private final ItemRepository itemRepository;
     private final InventoryRepository inventoryRepository;
+    private final MediaUrls mediaUrls;
 
     // Static Category Metadata (Single source of truth matching website storefront)
     private static final List<CategoryMeta> CATEGORIES = List.of(
@@ -240,7 +242,7 @@ public class PublicProductService {
         // Small thumbnail URL only in list view; binary endpoint URLs without base64 duplication
         boolean hasUploadedImages = item.getImages() != null && !item.getImages().isEmpty();
         String img = hasUploadedImages
-                ? "/api/public/items/" + item.getId() + "/thumbnail"
+                ? mediaUrls.absolute("/api/public/items/" + item.getId() + "/thumbnail")
                 : "/images/items/" + slug + "/image-1.jpg";
         String flatImg = img; // Canonical image, no separate base64 payload duplication (VW-026)
 
@@ -302,6 +304,7 @@ public class PublicProductService {
                         return url;
                     })
                     .filter(Objects::nonNull)
+                    .map(mediaUrls::absolute)
                     .toList();
         }
 

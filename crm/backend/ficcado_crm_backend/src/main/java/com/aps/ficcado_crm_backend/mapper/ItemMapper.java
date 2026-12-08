@@ -8,31 +8,38 @@ import com.aps.ficcado_crm_backend.entity.ItemImage;
 import com.aps.ficcado_crm_backend.entity.ItemSize;
 import com.aps.ficcado_crm_backend.entity.ItemTag;
 
+import org.springframework.stereotype.Component;
+
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 
-public final class ItemMapper {
+@Component
+public class ItemMapper {
 
-    private ItemMapper() {}
+    private final MediaUrls mediaUrls;
 
-    public static ItemImageDto toImageDto(ItemImage img) {
+    public ItemMapper(MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
+    }
+
+    public ItemImageDto toImageDto(ItemImage img) {
         if (img == null) return null;
         return new ItemImageDto(
                 img.getId(),
-                img.getImageUrl(),
-                img.getThumbnailUrl(),
+                mediaUrls.absolute(img.getImageUrl()),
+                mediaUrls.absolute(img.getThumbnailUrl()),
                 img.getCaption(),
                 img.getDisplayOrder()
         );
     }
 
-    public static List<ItemImageDto> toImageDtoList(List<ItemImage> images) {
+    public List<ItemImageDto> toImageDtoList(List<ItemImage> images) {
         if (images == null) return Collections.emptyList();
-        return images.stream().map(ItemMapper::toImageDto).toList();
+        return images.stream().map(this::toImageDto).toList();
     }
 
-    public static ItemResponse toResponse(Item item) {
+    public ItemResponse toResponse(Item item) {
         if (item == null) return null;
 
         String coverUrl = (item.getImages() != null && !item.getImages().isEmpty())
@@ -41,6 +48,7 @@ public final class ItemMapper {
                         a.getDisplayOrder() != null ? a.getDisplayOrder() : 99,
                         b.getDisplayOrder() != null ? b.getDisplayOrder() : 99))
                 .map(ItemImage::getThumbnailUrl)
+                .map(mediaUrls::absolute)
                 .orElse(null)
                 : null;
 

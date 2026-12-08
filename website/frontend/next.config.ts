@@ -62,6 +62,11 @@ if (isProd) {
   }
 }
 
+// Product images come from the CRM backend as absolute URLs on the gateway (Phase 1 Issue 2, option A).
+// Only that origin's /api/public/items/ paths may be optimized.
+const gatewayOrigin = new URL(process.env.NEXT_PUBLIC_GATEWAY_URL || 'http://localhost:8000').origin;
+const gatewayIsLocal = ['localhost', '127.0.0.1'].includes(new URL(gatewayOrigin).hostname);
+
 const nextConfig: NextConfig = {
   poweredByHeader: false, // VW-017: Suppress Next.js identification header
   turbopack: {
@@ -72,6 +77,10 @@ const nextConfig: NextConfig = {
     deviceSizes: [320, 375, 390, 412, 430, 640, 768, 820, 1024, 1280, 1536, 1920],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 86400,
+    remotePatterns: [new URL(`${gatewayOrigin}/api/public/items/**`)],
+    // The local gateway is on localhost, which the optimizer refuses by default (SSRF guard).
+    // Allowed only in development against a local gateway; production keeps the default.
+    dangerouslyAllowLocalIP: !isProd && gatewayIsLocal,
   },
   async headers() {
     return [

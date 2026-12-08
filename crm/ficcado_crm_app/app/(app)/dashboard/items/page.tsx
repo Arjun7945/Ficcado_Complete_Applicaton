@@ -233,6 +233,7 @@ export default function ItemsPage() {
       const createdItem = data.item;
 
       let uploadedCount = 0;
+      const failedUploads: string[] = [];
       if (createFiles.length > 0 && createdItem?.id) {
         for (const file of createFiles) {
           const fd = new FormData();
@@ -240,12 +241,13 @@ export default function ItemsPage() {
           const imgRes = await fetch(`/api/items/${createdItem.id}/images`, {
             method: 'POST',
             body: fd,
-          });
-          if (imgRes.ok) {
+          }).catch(() => null);
+          if (imgRes?.ok) {
             uploadedCount++;
           } else {
-            const errJson = await imgRes.json().catch(() => ({}));
-            logger.error('Image upload failed', { error: errJson });
+            const errJson: { error?: string; detail?: string } = imgRes ? await imgRes.json().catch(() => ({})) : {};
+            logger.error('Image upload failed', { status: imgRes?.status, error: errJson });
+            failedUploads.push(`${file.name}: ${errJson.error || errJson.detail || (imgRes ? `HTTP ${imgRes.status}` : 'no connection')}`);
           }
         }
       }
@@ -256,6 +258,12 @@ export default function ItemsPage() {
       setNewDescription(''); setNewColors([]); setNewTags([]);
       setCreateFiles([]); setCreatePreviews([]);
       setSuccess(uploadedCount > 0 ? `Item '${newName}' created successfully with ${uploadedCount} image(s).` : `Item '${newName}' created successfully.`);
+      if (failedUploads.length > 0) {
+        setError({
+          message: `Item '${newName}' was created, but ${failedUploads.length} of ${createFiles.length} image(s) failed to upload. `
+            + `${failedUploads.join('; ')}. Open the item to add them again.`,
+        });
+      }
       loadItems();
     } catch {
       setCreateError("Couldn't connect to server. Please try again.");
@@ -891,7 +899,7 @@ export default function ItemsPage() {
                         Click to upload product images
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--color-ink-muted)', marginTop: 2 }}>
-                        PNG, JPG, WebP up to 5MB (First image becomes Cover)
+                        PNG, JPG, WebP up to 10MB (First image becomes Cover)
                       </div>
                     </label>
                   </div>

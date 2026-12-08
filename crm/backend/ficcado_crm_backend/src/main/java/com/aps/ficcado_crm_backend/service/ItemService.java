@@ -35,6 +35,7 @@ public class ItemService {
 
     private final ItemRepository itemRepository;
     private final ActivityLogService activityLogService;
+    private final ItemMapper itemMapper;
 
     @Transactional(readOnly = true)
     public List<Item> getAll() {
@@ -44,7 +45,7 @@ public class ItemService {
     @Transactional(readOnly = true)
     public List<ItemResponse> getAllResponses() {
         return itemRepository.findAll().stream()
-                .map(ItemMapper::toResponse)
+                .map(itemMapper::toResponse)
                 .toList();
     }
 
@@ -56,7 +57,7 @@ public class ItemService {
     @Transactional(readOnly = true)
     public List<ItemResponse> getActiveResponses() {
         return itemRepository.findActiveItemsWithSizes().stream()
-                .map(ItemMapper::toResponse)
+                .map(itemMapper::toResponse)
                 .toList();
     }
 
@@ -67,7 +68,7 @@ public class ItemService {
 
     @Transactional(readOnly = true)
     public Optional<ItemResponse> getResponseById(Long id) {
-        return itemRepository.findById(id).map(ItemMapper::toResponse);
+        return itemRepository.findById(id).map(itemMapper::toResponse);
     }
 
     @Transactional

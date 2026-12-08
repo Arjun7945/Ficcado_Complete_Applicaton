@@ -31,13 +31,14 @@ import java.util.Map;
 public class ItemImageController {
 
     private final ItemImageService itemImageService;
+    private final ItemMapper itemMapper;
 
     @GetMapping
     @Operation(summary = "List all images for an item, ordered by display_order")
     public ResponseEntity<List<ItemImageDto>> getImages(@PathVariable Long itemId) {
         log.debug("Fetching images for item [itemId={}]", itemId);
         List<ItemImage> images = itemImageService.getImagesForItem(itemId);
-        return ResponseEntity.ok(ItemMapper.toImageDtoList(images));
+        return ResponseEntity.ok(itemMapper.toImageDtoList(images));
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -49,7 +50,7 @@ public class ItemImageController {
             @AuthenticationPrincipal Admin admin) throws IOException {
         log.info("Uploading image for item [itemId={}], filename: {}", itemId, file.getOriginalFilename());
         ItemImage image = itemImageService.uploadImage(itemId, file, caption, admin);
-        return ResponseEntity.ok(ItemMapper.toImageDto(image));
+        return ResponseEntity.ok(itemMapper.toImageDto(image));
     }
 
     @PutMapping("/reorder")
@@ -60,7 +61,7 @@ public class ItemImageController {
             @AuthenticationPrincipal Admin admin) {
         log.info("Reordering images for item [itemId={}], count: {}", itemId, orderedImageIds.size());
         List<ItemImage> reordered = itemImageService.reorderImages(itemId, orderedImageIds, admin);
-        return ResponseEntity.ok(ItemMapper.toImageDtoList(reordered));
+        return ResponseEntity.ok(itemMapper.toImageDtoList(reordered));
     }
 
     @DeleteMapping("/{imageId}")

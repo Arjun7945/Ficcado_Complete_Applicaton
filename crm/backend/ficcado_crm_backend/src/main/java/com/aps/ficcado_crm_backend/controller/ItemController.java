@@ -30,6 +30,7 @@ import java.util.List;
 public class ItemController {
 
     private final ItemService itemService;
+    private final ItemMapper itemMapper;
 
     @GetMapping
     @Operation(summary = "List all items")
@@ -71,7 +72,7 @@ public class ItemController {
                 request.tags(),
                 admin
         );
-        return ResponseEntity.status(HttpStatus.CREATED).body(ItemMapper.toResponse(saved));
+        return ResponseEntity.status(HttpStatus.CREATED).body(itemMapper.toResponse(saved));
     }
 
     @PutMapping("/{id}")
@@ -93,7 +94,7 @@ public class ItemController {
                 request.tags(),
                 request.version(),
                 admin
-        ).map(ItemMapper::toResponse)
+        ).map(itemMapper::toResponse)
          .map(ResponseEntity::ok)
          .orElse(ResponseEntity.notFound().build());
     }
@@ -106,7 +107,7 @@ public class ItemController {
         log.info("REST request to toggle status for item [id={}] to {}", id, request.status());
         ItemStatus newStatus = ItemStatus.fromString(request.status());
         return itemService.toggleStatus(id, newStatus, admin)
-                .map(ItemMapper::toResponse)
+                .map(itemMapper::toResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

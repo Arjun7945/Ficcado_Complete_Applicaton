@@ -120,7 +120,7 @@ export async function POST(request: Request) {
     const customerAddress = body.customerAddress || null;
     const customerEmail = body.customerEmail || null;
     const receivedBy = body.receivedBy || null;
-    const remarks = body.remarks && body.remarks !== 'N/A' ? body.remarks : 'No_Remarks';
+    const remarks = body.remarks || null;
     const fulfilmentRequestStatus = body.fulfilmentRequestStatus || body.fulfilmentStatus || 'Normal';
 
     const payload = {

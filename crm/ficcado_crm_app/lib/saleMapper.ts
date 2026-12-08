@@ -63,7 +63,7 @@ export function mapSaleResponse(s: any): any {
     saleClosedBy: s.saleClosedByAdminName || s.saleClosedBy || '',
     saleClosedByAdminName: s.saleClosedByAdminName || s.saleClosedBy || '',
     receivedBy: s.receivedBy ?? null,
-    remarks: s.remarks && s.remarks !== 'N/A' ? s.remarks : 'No_Remarks',
+    remarks: s.remarks ?? null,
     version: s.version != null ? String(s.version) : '1',
     createdAt: toSafeIso(s.createdAt),
     createdBy: s.createdByAdminName || s.createdBy || '',

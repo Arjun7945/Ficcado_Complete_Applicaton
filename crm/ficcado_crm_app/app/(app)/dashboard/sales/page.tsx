@@ -203,7 +203,7 @@ export default function SalesPage() {
                   </span>
                   <StatusBadge status={sale.paymentStatus} />
                 </div>
-                {sale.remarks && sale.remarks !== 'No_Remarks' && (
+                {sale.remarks && (
                   <div style={{ fontSize: 11, color: 'var(--color-ink-muted)', marginTop: -4, marginBottom: 6 }}>
                     {sale.remarks}
                   </div>
@@ -312,7 +312,7 @@ export default function SalesPage() {
                         }}>
                           {sale.invoiceNumber}
                         </span>
-                        {sale.remarks && sale.remarks !== 'No_Remarks' && (
+                        {sale.remarks && (
                           <div style={{ fontSize: 11, color: 'var(--color-ink-muted)', marginTop: 2 }}>
                             {sale.remarks}
                           </div>

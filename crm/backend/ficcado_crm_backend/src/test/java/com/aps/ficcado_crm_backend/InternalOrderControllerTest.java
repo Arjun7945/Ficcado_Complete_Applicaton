@@ -7,6 +7,7 @@ import com.aps.ficcado_crm_backend.entity.Inventory;
 import com.aps.ficcado_crm_backend.entity.Item;
 import com.aps.ficcado_crm_backend.entity.Sale;
 import com.aps.ficcado_crm_backend.entity.enums.ItemStatus;
+import com.aps.ficcado_crm_backend.entity.enums.SaleSource;
 import com.aps.ficcado_crm_backend.entity.enums.SaleStatus;
 import com.aps.ficcado_crm_backend.repository.CustomerRepository;
 import com.aps.ficcado_crm_backend.repository.InventoryRepository;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -173,7 +175,7 @@ class InternalOrderControllerTest {
     }
 
     @Test
-    @DisplayName("website-orders alias endpoint creates sale with remarks 'WEBSITE SALE'")
+    @DisplayName("website-orders alias endpoint creates sale with source WEBSITE (Phase2-D1)")
     void createsSaleSuccessfullyViaWebsiteOrdersAlias() throws Exception {
         when(saleRepository.findByTransactionId(anyString())).thenReturn(Optional.empty());
 
@@ -193,7 +195,6 @@ class InternalOrderControllerTest {
                 .invoiceNumber("FIC-INV-101")
                 .totalAmount(BigDecimal.valueOf(1499))
                 .saleStatus(SaleStatus.COMPLETED)
-                .remarks("WEBSITE SALE")
                 .build();
         when(saleService.createSale(any(), isNull())).thenReturn(saved);
 
@@ -220,7 +221,8 @@ class InternalOrderControllerTest {
 
         ArgumentCaptor<Sale> captor = ArgumentCaptor.forClass(Sale.class);
         verify(saleService).createSale(captor.capture(), isNull());
-        assertEquals("WEBSITE SALE", captor.getValue().getRemarks());
+        assertEquals(SaleSource.WEBSITE, captor.getValue().getSaleSource());
+        assertNull(captor.getValue().getRemarks());
     }
 
     @Test
@@ -363,6 +365,6 @@ class InternalOrderControllerTest {
         assertEquals("Verified Customer", createdSale.getCustomerName());
         assertEquals("verified@ficcado.com", createdSale.getCustomerEmail());
         assertEquals("9998887776", createdSale.getCustomerPhoneNumber());
-        assertEquals("WEBSITE SALE", createdSale.getRemarks());
+        assertEquals(SaleSource.WEBSITE, createdSale.getSaleSource());
     }
 }

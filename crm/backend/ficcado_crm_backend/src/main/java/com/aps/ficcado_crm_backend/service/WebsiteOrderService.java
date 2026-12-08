@@ -204,7 +204,6 @@ public class WebsiteOrderService {
                 .totalAmount(request.amount())
                 .fulfilmentSource(FulfilmentSource.TAKE_FROM_INVENTORY)
                 .fulfilmentRequestStatus("Normal")
-                .remarks("WEBSITE SALE")
                 .lineItems(new ArrayList<>())
                 .build();
 

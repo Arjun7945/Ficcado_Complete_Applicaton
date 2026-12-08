@@ -134,8 +134,7 @@ public class Sale {
     private String receivedBy;
 
     @Column(name = "remarks", columnDefinition = "TEXT")
-    @Builder.Default
-    private String remarks = "No_Remarks";
+    private String remarks;
 
     @Version
     @Column(name = "version", nullable = false)

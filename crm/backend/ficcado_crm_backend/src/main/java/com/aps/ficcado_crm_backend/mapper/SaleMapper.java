@@ -103,9 +103,9 @@ public final class SaleMapper {
      */
     private static final Set<String> NOT_PROVIDED = Set.of(
             "n/a", "no_transaction_id_collected_yet", "address_not_provided_yet",
-            "no_email_provided", "not_received_yet");
+            "no_email_provided", "not_received_yet", "no_remarks");
 
-    static String textOrNull(String value) {
+    public static String textOrNull(String value) {
         if (value == null) return null;
         String trimmed = value.trim();
         return trimmed.isEmpty() || NOT_PROVIDED.contains(trimmed.toLowerCase(Locale.ROOT)) ? null : trimmed;
@@ -120,9 +120,7 @@ public final class SaleMapper {
         String customerEmail = textOrNull(r.customerEmail());
         String receivedBy = textOrNull(r.receivedBy());
 
-        String remarks = r.remarks() != null && !r.remarks().isBlank() && !"N/A".equalsIgnoreCase(r.remarks().trim())
-                ? r.remarks().trim()
-                : "No_Remarks";
+        String remarks = textOrNull(r.remarks());
 
         String fRequestStatus = r.fulfilmentRequestStatus() != null && !r.fulfilmentRequestStatus().isBlank()
                 ? r.fulfilmentRequestStatus().trim()

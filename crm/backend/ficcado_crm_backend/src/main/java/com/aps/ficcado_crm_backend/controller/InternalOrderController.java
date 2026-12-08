@@ -31,7 +31,7 @@ import java.util.List;
  * - Stock safety: Verifies inventory with row locking inside @Transactional service boundary before deducting.
  * - Online-only: Enforces PAID status with online payment mode.
  * - Server-side quote: Computes unit prices, line totals, delivery charge, and stock availability from database.
- * - Remarks: Strictly set to "WEBSITE SALE".
+ * - Source: every sale created here has sale_source WEBSITE.
  */
 @Slf4j
 @RestController

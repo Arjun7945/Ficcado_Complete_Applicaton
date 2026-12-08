@@ -178,7 +178,7 @@ export default function SalesLogPage() {
         ) : (
           <div className="mobile-card-list">
             {logs.map((log) => (
-              <div key={log.sno + log.createdAt} className="mobile-data-card">
+              <div key={log.sno} className="mobile-data-card">
                 <div className="mobile-data-card-header">
                   <span className="badge badge-primary" style={{ fontSize: 11 }}>
                     {log.module}
@@ -243,7 +243,7 @@ export default function SalesLogPage() {
                       'badge-info';
 
                     return (
-                      <tr key={log.sno + log.createdAt}>
+                      <tr key={log.sno}>
                         <td style={{ textAlign: 'center', color: 'var(--color-ink-muted)' }}>{log.sno}</td>
                         <td style={{ whiteSpace: 'nowrap', fontSize: 12, color: 'var(--color-ink-muted)' }}>
                           {formatISTDateTime(log.createdAt)}

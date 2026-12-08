@@ -12,6 +12,7 @@ import com.aps.ficcado_crm_backend.dto.ItemDto.ItemResponse;
 import com.aps.ficcado_crm_backend.mapper.ItemMapper;
 import com.aps.ficcado_crm_backend.repository.ItemRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Caching;
@@ -36,6 +37,7 @@ public class ItemService {
     private final ItemRepository itemRepository;
     private final ActivityLogService activityLogService;
     private final ItemMapper itemMapper;
+    private final ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
     public List<Item> getAll() {
@@ -120,6 +122,7 @@ public class ItemService {
         activityLogService.log(admin, "CREATE", "ITEMS", "items",
                 entityId, "Item created: " + saved.getItemName());
         log.info("Item created [id={}, name={}, type={}, status={}]", saved.getId(), saved.getItemName(), saved.getItemType(), saved.getCurrentStatus());
+        events.publishEvent(StorefrontChange.item(saved.getId()));
         return saved;
     }
 
@@ -245,6 +248,7 @@ public class ItemService {
             activityLogService.log(admin, "UPDATE", "ITEMS", "items",
                     saved.getId().toString(), "Item updated: " + saved.getItemName());
             log.info("Item updated [id={}, name={}, version={}]", saved.getId(), saved.getItemName(), saved.getVersion());
+            events.publishEvent(StorefrontChange.item(saved.getId()));
             return saved;
         });
     }
@@ -273,6 +277,7 @@ public class ItemService {
             activityLogService.log(admin, "STATUS_CHANGE", "ITEMS", "items",
                     saved.getId().toString(),
                     "Item " + saved.getItemName() + " set to " + newStatus.name());
+            events.publishEvent(StorefrontChange.item(saved.getId()));
             return saved;
         });
     }
@@ -284,6 +289,8 @@ public class ItemService {
         if (item == null) {
             return false;
         }
+        // Deleted or set INACTIVE, the item leaves the storefront either way.
+        events.publishEvent(StorefrontChange.item(id));
 
         if (itemRepository.hasLinkedRecords(id)) {
             log.info("Item [id={}] has linked records — setting to INACTIVE instead of deleting", id);

@@ -12,6 +12,7 @@ import com.aps.ficcado_crm_backend.repository.ReviewRepository;
 import com.aps.ficcado_crm_backend.repository.ReviewTokenRepository;
 import com.aps.ficcado_crm_backend.repository.SaleLineItemRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +53,7 @@ public class ReviewService {
     private final ReviewTokenRepository reviewTokenRepository;
     private final ItemRepository itemRepository;
     private final SaleLineItemRepository saleLineItemRepository;
+    private final ApplicationEventPublisher events;
 
     // ── Token Generation ──────────────────────────────────────────────────────
 
@@ -164,6 +166,7 @@ public class ReviewService {
 
         log.info("Review submitted: item={}, rating={}, lineItem={}",
                 lineItem.getItem().getId(), starRating, lineItem.getId());
+        events.publishEvent(StorefrontChange.reviews(lineItem.getItem().getId()));
         return saved;
     }
 

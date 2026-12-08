@@ -17,6 +17,7 @@ import org.mockito.Spy;
 import com.aps.ficcado_crm_backend.mapper.ItemMapper;
 import com.aps.ficcado_crm_backend.mapper.MediaUrls;
 import org.mockito.Mock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
@@ -39,6 +40,9 @@ class ItemServiceTest {
 
     @Spy
     private ItemMapper itemMapper = new ItemMapper(new MediaUrls("http://gateway.test"));
+
+    @Mock
+    private ApplicationEventPublisher events;
 
     @InjectMocks
     private ItemService itemService;

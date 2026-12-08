@@ -136,6 +136,13 @@ app:
   media:
     public-base-url: ${MEDIA_PUBLIC_BASE_URL:http://localhost:8000}
 
+  # ── Storefront revalidation (Phase 2 W2 / D6) ─────────────────────────────
+  # After a catalog change commits, the storefront is asked to expire its cached catalog data.
+  # With no secret the call is skipped and the storefront picks changes up within its 60 s cache.
+  storefront:
+    revalidate-url: ${STOREFRONT_REVALIDATE_URL:http://localhost:3000/api/revalidate}
+    revalidate-secret: ${STOREFRONT_REVALIDATE_SECRET:}
+
   gateway:
     shared-secret: ${GATEWAY_SHARED_SECRET:}
 

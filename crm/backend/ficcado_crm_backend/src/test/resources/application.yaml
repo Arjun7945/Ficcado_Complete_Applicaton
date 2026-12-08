@@ -4,6 +4,9 @@ spring:
     username: ${DB_USERNAME:${DB_USER:ficcado_test_user}}
     password: ${DB_PASSWORD:fic_test_data_aj}
     driver-class-name: org.postgresql.Driver
+    # Each cached test context keeps its own pool; small pools keep the suite under Postgres max_connections.
+    hikari:
+      maximum-pool-size: 5
 
   jpa:
     hibernate:
@@ -24,6 +27,8 @@ spring:
       name: disabled
 
 app:
+  storefront:
+    revalidate-url: http://localhost:3000/api/revalidate
   media:
     public-base-url: http://localhost:8000
   jwt:

@@ -13,6 +13,7 @@ import com.aps.ficcado_crm_backend.entity.enums.ItemStatus;
 import com.aps.ficcado_crm_backend.repository.InventoryRepository;
 import com.aps.ficcado_crm_backend.repository.ItemRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -42,6 +43,7 @@ public class PublicProductService {
     private final ItemRepository itemRepository;
     private final InventoryRepository inventoryRepository;
     private final MediaUrls mediaUrls;
+    private final ApplicationEventPublisher events;
 
     // Static Category Metadata (Single source of truth matching website storefront)
     private static final List<CategoryMeta> CATEGORIES = List.of(
@@ -193,6 +195,7 @@ public class PublicProductService {
     @CacheEvict(value = {"public-products", "public-product-id", "public-product-slug", "public-categories"}, allEntries = true)
     public void evictAllProductCaches() {
         log.info("Evicted all storefront product and category caches");
+        events.publishEvent(StorefrontChange.item(null));
     }
 
     /**
@@ -205,6 +208,7 @@ public class PublicProductService {
     })
     public void evictProductCache(Long itemId) {
         log.info("Evicted targeted product cache for itemId: {}", itemId);
+        events.publishEvent(StorefrontChange.item(itemId));
     }
 
     // ── Helper Mappings ────────────────────────────────────────────────────────

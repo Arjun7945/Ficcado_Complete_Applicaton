@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/apiClient';
+import { invoiceErrorResponse } from '@/lib/invoice';
 import { mapSaleResponse } from '@/lib/saleMapper';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,7 @@ export async function GET(request: Request, props: { params: Promise<{ invoiceNu
       headers: { cookie: cookieHeader },
     });
     return Response.json({ sale: mapSaleResponse(sale) });
-  } catch (err: any) {
-    return Response.json({ error: err.message || 'Invoice not found.' }, { status: 404 });
+  } catch (err: unknown) {
+    return invoiceErrorResponse(err);
   }
 }

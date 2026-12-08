@@ -94,7 +94,7 @@ export default function SalesPage() {
   });
 
   function handleDownloadInvoice(invoiceNumber: string) {
-    window.open(`/api/invoice/${encodeURIComponent(invoiceNumber)}/pdf`, '_blank');
+    window.open(`/dashboard/sales/${encodeURIComponent(invoiceNumber)}/invoice`, '_blank');
   }
 
   function getWhatsAppUrl(sale: Sale) {

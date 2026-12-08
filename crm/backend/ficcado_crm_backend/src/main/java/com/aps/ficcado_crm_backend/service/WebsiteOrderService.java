@@ -13,6 +13,8 @@ import com.aps.ficcado_crm_backend.entity.enums.PaymentMode;
 import com.aps.ficcado_crm_backend.entity.enums.PaymentStatus;
 import com.aps.ficcado_crm_backend.entity.enums.SaleSource;
 import com.aps.ficcado_crm_backend.entity.enums.SaleStatus;
+import com.aps.ficcado_crm_backend.exception.BusinessRuleException;
+import com.aps.ficcado_crm_backend.mapper.SaleMapper;
 import com.aps.ficcado_crm_backend.repository.CustomerRepository;
 import com.aps.ficcado_crm_backend.repository.InventoryRepository;
 import com.aps.ficcado_crm_backend.repository.ItemRepository;
@@ -31,6 +33,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
+
+import static com.aps.ficcado_crm_backend.dto.InternalOrderDto.WHATSAPP_MAX_TOTAL_QTY;
 
 /**
  * Service encapsulating business logic for website online sales and quotes (ADD-3, Section 5.2).
@@ -284,6 +288,102 @@ public class WebsiteOrderService {
                 saved.getSaleStatus().name(),
                 false
         ));
+    }
+
+    /**
+     * Saves a WhatsApp order placed on the website (D2). Prices and delivery come from calculateQuote, the same
+     * server-side quote the paid flow uses. No stock is taken here (SaleSource.WHATSAPP): the admin's confirmation
+     * takes it. A repeated submissionId returns the sale already saved for it.
+     */
+    public WhatsAppOrderResponse createWhatsAppOrder(CreateWhatsAppOrderRequest request) {
+        Optional<Sale> existing = saleRepository.findBySubmissionId(request.submissionId());
+        if (existing.isPresent()) {
+            return toWhatsAppOrderResponse(existing.get().getId(), true);
+        }
+
+        int totalQuantity = request.lineItems().stream().mapToInt(WhatsAppOrderLineItem::quantity).sum();
+        if (totalQuantity > WHATSAPP_MAX_TOTAL_QTY) {
+            throw new IllegalArgumentException("An order can have at most " + WHATSAPP_MAX_TOTAL_QTY + " items.");
+        }
+
+        List<QuoteRequestItem> quoteItems = request.lineItems().stream()
+                .map(li -> new QuoteRequestItem(li.itemId(), li.size().trim(), li.quantity()))
+                .toList();
+        OrderQuoteResponse quote = calculateQuote(new QuoteRequest(quoteItems, request.courierId())).getBody();
+        if (quote == null || !quote.valid()) {
+            throw new BusinessRuleException(quoteProblem(quote));
+        }
+
+        Sale sale = Sale.builder()
+                .saleSource(SaleSource.WHATSAPP)
+                .submissionId(request.submissionId())
+                .saleStatus(SaleStatus.NOT_PROVIDED_OR_ORDER_ONLY_PLACED)
+                .paymentStatus(PaymentStatus.NOT_PAID)
+                .deliveryStatus(DeliveryStatus.PENDING)
+                .customerName(request.customerName().trim())
+                .customerEmail(SaleMapper.textOrNull(request.customerEmail()))
+                .customerPhoneNumber(request.customerPhone())
+                .customerAddress(request.customerAddress().trim())
+                .courierName(quote.courierName())
+                .deliveryChargeEnabled(quote.deliveryCharge().signum() > 0)
+                .deliveryChargeAmount(quote.deliveryCharge())
+                .totalAmount(quote.totalAmount())
+                .fulfilmentSource(FulfilmentSource.TAKE_FROM_INVENTORY)
+                .fulfilmentRequestStatus("Normal")
+                .lineItems(new ArrayList<>())
+                .build();
+
+        // calculateQuote returns one line per requested line, in request order.
+        for (int i = 0; i < quote.lineItems().size(); i++) {
+            QuoteLineItem priced = quote.lineItems().get(i);
+            Item item = itemRepository.findById(priced.itemId())
+                    .orElseThrow(() -> new BusinessRuleException("Item not found: " + priced.itemId()));
+            SaleLineItem lineItem = SaleLineItem.builder()
+                    .sale(sale)
+                    .item(item)
+                    .itemName(priced.itemName())
+                    .size(priced.size())
+                    .color(SaleMapper.textOrNull(request.lineItems().get(i).color()))
+                    .quantity(priced.quantity())
+                    .priceEach(priced.unitPrice())
+                    .totalPrice(priced.lineTotal())
+                    .build();
+            sale.getLineItems().add(lineItem);
+        }
+
+        sale.setInvoiceNumber(generateUniqueInvoiceNumber());
+        try {
+            Sale saved = saleService.createSale(sale, null);
+            log.info("Recorded WhatsApp order [invoice={}, submissionId={}]", saved.getInvoiceNumber(), request.submissionId());
+            return toWhatsAppOrderResponse(saved.getId(), false);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            // Two identical submissions raced; the unique index on submission_id let only one in.
+            Sale winner = saleRepository.findBySubmissionId(request.submissionId()).orElseThrow(() -> ex);
+            return toWhatsAppOrderResponse(winner.getId(), true);
+        }
+    }
+
+    private WhatsAppOrderResponse toWhatsAppOrderResponse(Long saleId, boolean isDuplicate) {
+        Sale sale = saleService.findById(saleId)
+                .orElseThrow(() -> new IllegalStateException("Sale " + saleId + " vanished after saving"));
+        List<WhatsAppOrderLine> lines = sale.getLineItems().stream()
+                .map(li -> new WhatsAppOrderLine(li.getItem().getId(), li.getItemName(), li.getSize(), li.getColor(),
+                        li.getQuantity(), li.getPriceEach(), li.getTotalPrice()))
+                .toList();
+        BigDecimal subtotal = lines.stream().map(WhatsAppOrderLine::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new WhatsAppOrderResponse(sale.getInvoiceNumber(), isDuplicate, lines, subtotal,
+                sale.getDeliveryChargeAmount(), sale.getCourierName(), sale.getTotalAmount());
+    }
+
+    private static String quoteProblem(OrderQuoteResponse quote) {
+        if (quote == null) {
+            return "Could not price this order.";
+        }
+        return quote.lineItems().stream()
+                .filter(li -> !li.available())
+                .findFirst()
+                .map(li -> li.itemName() + ": " + li.error())
+                .orElse(quote.message());
     }
 
     @Transactional(readOnly = true)

@@ -162,7 +162,7 @@ describe('WhatsApp Message Builder & Security', () => {
 
     assert.ok(msg.includes('Delivery (India Post Speed Post): Free'));
     assert.ok(msg.includes('*New Order – Ficcado*'));
-    assert.ok(msg.includes('Reference ID: FIC-A0001  (temporary)'));
+    assert.ok(msg.includes('Order reference: FIC-A0001'));
     assert.ok(msg.includes('Subtotal: ₹2,998'));
     assert.ok(msg.includes('*Total: ₹2,998*'));
   });
@@ -181,21 +181,6 @@ describe('WhatsApp Message Builder & Security', () => {
 
     assert.ok(msg.includes('Delivery (BlueDart Express): ₹80'));
     assert.ok(msg.includes('*Total: ₹3,078*'));
-  });
-
-  test('includes offline notice if running in offline mode', () => {
-    const msg = buildOrderMessage({
-      referenceId: 'FIC-T123456',
-      customer: dummyCustomer,
-      items: dummyItems,
-      deliveryOptionName: 'Standard Courier',
-      deliveryCharge: 50,
-      subtotal: 2998,
-      total: 3048,
-      isOfflineFallback: true,
-    });
-
-    assert.ok(msg.includes('Order could not be pre-saved; team to verify manually.'));
   });
 
   test('formats hex color codes into human-readable color names in order message', () => {

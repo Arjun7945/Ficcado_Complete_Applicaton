@@ -29,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -95,30 +96,11 @@ public class SaleService {
             );
         }
 
-        // Deduct inventory based on fulfilment source
-        switch (sale.getFulfilmentSource()) {
-            case TAKE_FROM_INVENTORY -> sale.getLineItems().forEach(lineItem ->
-                    inventoryService.deductFromInventory(
-                            lineItem.getItem().getId(),
-                            lineItem.getSize(),
-                            lineItem.getQuantity(),
-                            sale.getInvoiceNumber(),
-                            InventoryTransactionType.SALE.name(),
-                            performedByAdmin));
-            case WAREHOUSE_HANDLER -> {
-                if (sale.getSaleClosedByAdmin() != null) {
-                    sale.getLineItems().forEach(lineItem ->
-                            inventoryService.deductFromWarehouse(
-                                    sale.getSaleClosedByAdmin().getId(),
-                                    lineItem.getItem().getId(),
-                                    lineItem.getSize(),
-                                    lineItem.getQuantity(),
-                                    sale.getInvoiceNumber(),
-                                    InventoryTransactionType.SALE.name(),
-                                    performedByAdmin));
-                }
-            }
-            case null, default -> {}
+        if (sale.getSaleSource() == null) {
+            throw new IllegalStateException("A sale must have a source.");
+        }
+        if (sale.getSaleSource().takesStockOnCreation()) {
+            takeStock(sale, performedByAdmin);
         }
 
         // Upsert customer record
@@ -162,6 +144,38 @@ public class SaleService {
                         saved.getTotalAmount().toPlainString()));
 
         return saved;
+    }
+
+    /** Deducts every line item from the sale's fulfilment source and records when. */
+    private void takeStock(Sale sale, Admin performedByAdmin) {
+        switch (sale.getFulfilmentSource()) {
+            case TAKE_FROM_INVENTORY -> sale.getLineItems().forEach(lineItem ->
+                    inventoryService.deductFromInventory(
+                            lineItem.getItem().getId(),
+                            lineItem.getSize(),
+                            lineItem.getQuantity(),
+                            sale.getInvoiceNumber(),
+                            InventoryTransactionType.SALE.name(),
+                            performedByAdmin));
+            case WAREHOUSE_HANDLER -> {
+                if (sale.getSaleClosedByAdmin() == null) {
+                    return;
+                }
+                sale.getLineItems().forEach(lineItem ->
+                        inventoryService.deductFromWarehouse(
+                                sale.getSaleClosedByAdmin().getId(),
+                                lineItem.getItem().getId(),
+                                lineItem.getSize(),
+                                lineItem.getQuantity(),
+                                sale.getInvoiceNumber(),
+                                InventoryTransactionType.SALE.name(),
+                                performedByAdmin));
+            }
+            case null, default -> {
+                return;
+            }
+        }
+        sale.setStockDeductedAt(Instant.now());
     }
 
     // ── Update ────────────────────────────────────────────────────────────────

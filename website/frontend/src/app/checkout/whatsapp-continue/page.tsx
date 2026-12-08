@@ -3,8 +3,8 @@
 // =============================================================================
 // WhatsApp Order Continuation Screen — /checkout/whatsapp-continue
 // Refactored per REFACTOR_ON_PREVIOUS_UPDATE.md:
-// - Shows customer's temporary Reference ID
-// - Displays clear label "Reference ID (temporary)" with operational notice
+// - Shows the customer's order reference (the CRM invoice number)
+// - Tells the customer to quote it on WhatsApp
 // - Provides 'Open WhatsApp again' and 'Copy order text' buttons
 // - Anti-tampering advisory: "Please send the message as it is. Changing it can delay your order."
 // =============================================================================
@@ -29,7 +29,6 @@ interface SavedOrderInfo {
   total: number;
   subtotal?: number;
   deliveryCharge?: number;
-  isOffline?: boolean;
 }
 
 const subscribe = (callback: () => void) => {
@@ -117,22 +116,17 @@ export default function WhatsAppContinuePage() {
           </p>
         </div>
 
-        {/* Reference ID (Temporary) Box */}
+        {/* Order reference box */}
         <div className="p-5 rounded-2xl bg-[var(--bg-surface-alt)] border border-[var(--border-light)] max-w-md mx-auto text-center space-y-2">
           <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            Reference ID (temporary)
+            Order reference
           </p>
           <p suppressHydrationWarning className="text-2xl font-900 font-mono text-[var(--primary)] tracking-wider">
             {referenceId}
           </p>
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-            This is a temporary reference. Once your order is confirmed, the Ficcado team will share your real Order ID.
+            Quote this reference in any message about your order. The Ficcado team will confirm availability and payment on WhatsApp.
           </p>
-          {orderInfo?.isOffline && (
-            <div className="mt-2 text-xs font-medium text-[var(--accent-gold)] bg-[var(--bg-surface-alt)] p-2 rounded-lg border border-[var(--accent-gold)]/30">
-              Note: System running in offline verification mode; our team will verify your items directly in chat.
-            </div>
-          )}
         </div>
 
         {/* Customer Advisory */}

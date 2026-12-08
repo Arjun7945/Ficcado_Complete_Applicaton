@@ -116,6 +116,7 @@ class SaleServiceTest {
     @DisplayName("Create sale saves record and triggers audit logs")
     void createSale_persistsAndLogs() {
         Sale newSale = Sale.builder()
+                .saleSource(SaleSource.ADMIN)
                 .invoiceNumber("INV-001")
                 .saleStatus(SaleStatus.COMPLETED)
                 .deliveryStatus(DeliveryStatus.DELIVERED)
@@ -165,6 +166,7 @@ class SaleServiceTest {
         items.add(lineItem);
 
         Sale sale = Sale.builder()
+                .saleSource(SaleSource.ADMIN)
                 .invoiceNumber("INV-999")
                 .saleStatus(SaleStatus.COMPLETED)
                 .deliveryStatus(DeliveryStatus.DELIVERED)

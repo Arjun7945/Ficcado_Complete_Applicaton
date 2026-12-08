@@ -22,6 +22,8 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
 
     Optional<Sale> findByTransactionId(String transactionId);
 
+    Optional<Sale> findBySubmissionId(String submissionId);
+
     List<Sale> findByCustomerId(Long customerId);
 
     List<Sale> findByCustomerIdOrderByCreatedAtDesc(Long customerId);

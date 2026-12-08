@@ -31,7 +31,7 @@ import java.util.List;
  * - Stock safety: Verifies inventory with row locking inside @Transactional service boundary before deducting.
  * - Online-only: Enforces PAID status with online payment mode.
  * - Server-side quote: Computes unit prices, line totals, delivery charge, and stock availability from database.
- * - Source: every sale created here has sale_source WEBSITE.
+ * - Source: paid sales created here have sale_source WEBSITE; WhatsApp orders have WHATSAPP.
  */
 @Slf4j
 @RestController
@@ -58,6 +58,21 @@ public class InternalOrderController {
         }
 
         return websiteOrderService.createPaidWebsiteSale(request);
+    }
+
+    @PostMapping("/whatsapp-orders")
+    @Operation(summary = "Save a WhatsApp order from the website as an unpaid sale; stock is taken when an admin confirms it")
+    public ResponseEntity<?> createWhatsAppOrder(
+            @RequestHeader(value = "X-Internal-Secret", required = false) String secretHeader,
+            @Valid @RequestBody CreateWhatsAppOrderRequest request) {
+
+        if (!validateSecret(secretHeader)) {
+            log.warn("Unauthorized internal WhatsApp order attempt");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        WhatsAppOrderResponse response = websiteOrderService.createWhatsAppOrder(request);
+        return ResponseEntity.status(response.isDuplicate() ? HttpStatus.OK : HttpStatus.CREATED).body(response);
     }
 
     @PostMapping("/quote")

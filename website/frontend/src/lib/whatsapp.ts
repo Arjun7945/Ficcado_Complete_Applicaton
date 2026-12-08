@@ -50,7 +50,6 @@ export interface BuildOrderMessageParams {
   total: number;
   date?: Date;
   siteUrl?: string;
-  isOfflineFallback?: boolean;
 }
 
 function cleanLine(text?: string): string {
@@ -90,7 +89,6 @@ export function buildOrderMessage({
   total,
   date = new Date(),
   siteUrl = resolveDefaultSiteUrl(),
-  isOfflineFallback = false,
 }: BuildOrderMessageParams): string {
   const formattedDate = formatISTDate(date);
   const name = cleanLine(customer.fullName);
@@ -118,7 +116,7 @@ export function buildOrderMessage({
 
   const messageLines = [
     `*New Order – Ficcado*`,
-    `Reference ID: ${referenceId}  (temporary)`,
+    `Order reference: ${referenceId}`,
     `Date: ${formattedDate}`,
     ``,
     `*Customer*`,
@@ -139,16 +137,9 @@ export function buildOrderMessage({
     `*Total: ₹${total.toLocaleString('en-IN')}*`,
   ];
 
-  if (isOfflineFallback) {
-    messageLines.push(
-      ``,
-      `⚠️ *Note:* Order could not be pre-saved; team to verify manually.`
-    );
-  }
-
   messageLines.push(
     ``,
-    `Note: This is a temporary reference ID. The Ficcado team will share your final Order ID once your order is confirmed. Our team verifies every order against our records using this reference.`
+    `Note: Please quote this order reference in any message about your order. The Ficcado team will confirm availability and payment with you here.`
   );
 
   return messageLines.join('\n');

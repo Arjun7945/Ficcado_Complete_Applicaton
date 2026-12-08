@@ -1,23 +1,26 @@
 // =============================================================================
 // Orders API Endpoint — /api/orders
-// Processes customer orders with atomic reference ID dispatch, bot mitigation,
+// Saves WhatsApp orders in the CRM (invoice number = reference), with bot mitigation,
 // rate limiting, zero PII logging, and WhatsApp continue handoff per R4 / D1 / D2 / D3.
 // =============================================================================
 
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getProducts } from '@/lib/products';
-import { getCourierPartners } from '@/lib/couriers';
 import {
   buildOrderMessage,
   buildWhatsAppUrl,
   CustomerDeliveryDetails,
-  formatISTDate,
   VerifiedOrderItem,
 } from '@/lib/whatsapp';
 import { apiSuccess, apiError } from '@/lib/apiResponse';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
-import { dispatchOrder, OrderRowData } from '@/lib/orderGateway';
+import {
+  OrderRejectedError,
+  OrderServiceUnavailableError,
+  saveWhatsAppOrder,
+  type SavedWhatsAppOrder,
+} from '@/lib/api/whatsappOrders';
 import { getColorName } from '@/lib/colors';
 
 export const dynamic = 'force-dynamic';
@@ -53,7 +56,7 @@ function checkOrigin(req: NextRequest): boolean {
 }
 
 const OrderRequestSchema = z.object({
-  submission_id: z.string().min(6).max(64),
+  submission_id: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/, 'Please refresh the page and try again.'),
   customer: z.object({
     fullName: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
     mobile: z.preprocess(
@@ -81,7 +84,7 @@ const OrderRequestSchema = z.object({
   items: z
     .array(
       z.object({
-        id: z.union([z.number(), z.string()]),
+        id: z.coerce.number().int().positive(),
         size: z
           .string()
           .trim()
@@ -164,62 +167,60 @@ export async function POST(req: NextRequest) {
       return apiError('QUANTITY_EXCEEDED', 'Order exceeds maximum quantity limit (50 items).', { status: 400 });
     }
 
-    // 6. Verify items and recalculate price strictly against catalog
+    // 6. Catalog lookup only for item links in the message. Prices, stock and totals come from the CRM.
     const catalog = await getProducts();
-    const catalogMap = new Map<string, (typeof catalog)[0]>();
-    for (const p of catalog) {
-      catalogMap.set(String(p.id), p);
-    }
-
-    const verifiedItems: VerifiedOrderItem[] = [];
-    let subtotal = 0;
-
+    const catalogMap = new Map(catalog.map((p) => [String(p.id), p]));
     for (const item of items) {
       const product = catalogMap.get(String(item.id));
       if (!product) {
-        return apiError(
-          'ITEM_UNAVAILABLE',
-          `Item with ID "${item.id}" is no longer available in our catalog.`,
-          { status: 400 }
-        );
+        return apiError('ITEM_UNAVAILABLE', `Item with ID "${item.id}" is no longer available in our catalog.`, {
+          status: 400,
+        });
       }
-
-      if (!product.inStock) {
-        return apiError('OUT_OF_STOCK', `"${product.name}" is currently out of stock.`, { status: 400 });
-      }
-
-      const unitPrice = product.price;
-      const lineTotal = unitPrice * item.qty;
-      subtotal += lineTotal;
-
-      verifiedItems.push({
-        id: item.id,
-        name: product.name,
-        slug: product.slug,
-        category: product.category,
-        size: item.size || 'Free Size',
-        color: getColorName(item.color) || 'Standard',
-        qty: item.qty,
-        unitPrice,
-        lineTotal,
-      });
     }
 
-    // 7. Verify courier partner and delivery rate
-    const courierPartners = await getCourierPartners();
-    const courierPartner = courierPartners.find((c) => c.id === courier_partner_id);
+    // 7. Save the order in the CRM. Its invoice number is the customer's reference.
+    const customerAddress = [
+      address.addressLine1,
+      address.addressLine2,
+      address.landmark ? `Landmark: ${address.landmark}` : '',
+      `${address.city}, ${address.state} - ${address.pincode}`,
+    ]
+      .filter(Boolean)
+      .join(', ');
 
-    if (!courierPartner) {
-      return apiError('INVALID_COURIER', 'Selected delivery partner is no longer available. Please select another.', {
-        status: 400,
+    let saved: SavedWhatsAppOrder;
+    try {
+      saved = await saveWhatsAppOrder({
+        submissionId: submission_id,
+        customerName: customer.fullName,
+        customerPhone: customer.mobile,
+        customerEmail: customer.email,
+        customerAddress,
+        courierId: courier_partner_id,
+        lineItems: items.map((i) => ({ itemId: i.id, size: i.size, color: getColorName(i.color), quantity: i.qty })),
       });
+    } catch (err) {
+      if (err instanceof OrderRejectedError) {
+        return apiError('ORDER_REJECTED', err.message, { status: 409 });
+      }
+      throw err;
     }
 
-    const deliveryCharge = courierPartner.rate;
-    const deliveryOptionName = courierPartner.name;
-    const total = subtotal + deliveryCharge;
-    const now = new Date();
-    const created_at_ist = formatISTDate(now);
+    const verifiedItems: VerifiedOrderItem[] = saved.lineItems.map((line) => {
+      const product = catalogMap.get(String(line.itemId));
+      return {
+        id: line.itemId,
+        name: line.itemName,
+        slug: product?.slug ?? '',
+        category: product?.category ?? '',
+        size: line.size,
+        color: line.color ?? '',
+        qty: line.quantity,
+        unitPrice: line.unitPrice,
+        lineTotal: line.lineTotal,
+      };
+    });
 
     const customerDetails: CustomerDeliveryDetails = {
       fullName: customer.fullName,
@@ -233,63 +234,28 @@ export async function POST(req: NextRequest) {
       landmark: address.landmark,
     };
 
-    const itemsSummary = verifiedItems
-      .map(
-        (item, idx) =>
-          `${idx + 1}) ${item.name} | Size ${item.size} | Color ${getColorName(item.color)} | Qty ${item.qty} | ₹${item.unitPrice} each | ₹${item.lineTotal}`
-      )
-      .join('\n');
-
-    const rowData: OrderRowData = {
-      submission_id,
-      customer_name: customer.fullName,
-      customer_email: customer.email,
-      customer_phone: customer.mobile,
-      address_line1: address.addressLine1,
-      address_line2: address.addressLine2,
-      city: address.city,
-      state: address.state,
-      pincode: address.pincode,
-      landmark: address.landmark,
-      courier_partner_id: courierPartner.id,
-      courier_partner_name: courierPartner.name,
-      delivery_charge: deliveryCharge,
-      subtotal,
-      total_amount: total,
-      item_count: totalQty,
-      items_summary: itemsSummary,
-      items_json: JSON.stringify(verifiedItems),
-      created_at: created_at_ist,
-      status: 'NEW',
-    };
-
-    // 8. Dispatch order via order dispatch gateway with 8s guard
-    const orderResult = await dispatchOrder(submission_id, rowData);
-
     const whatsappMessage = buildOrderMessage({
-      referenceId: orderResult.referenceId,
+      referenceId: saved.invoiceNumber,
       customer: customerDetails,
       items: verifiedItems,
-      deliveryOptionName,
-      deliveryCharge,
-      subtotal,
-      total,
-      date: now,
-      isOfflineFallback: orderResult.isOffline,
+      deliveryOptionName: saved.courierName ?? courier_partner_id,
+      deliveryCharge: saved.deliveryCharge,
+      subtotal: saved.subtotal,
+      total: saved.totalAmount,
+      date: new Date(),
     });
 
     const latencyMs = Date.now() - startTime;
-    console.info(`[Order API] Order completed: ref=${orderResult.referenceId} mode=${orderResult.mode} (${latencyMs}ms)`);
+    console.info(`[Order API] Order saved: ref=${saved.invoiceNumber} duplicate=${saved.isDuplicate} (${latencyMs}ms)`);
 
     return apiSuccess(
       {
-        referenceId: orderResult.referenceId,
+        referenceId: saved.invoiceNumber,
         whatsappUrl: buildWhatsAppUrl(whatsappMessage),
-        subtotal,
-        deliveryCharge,
-        total,
-        isOffline: orderResult.isOffline,
-        isDuplicate: orderResult.isDuplicate,
+        subtotal: saved.subtotal,
+        deliveryCharge: saved.deliveryCharge,
+        total: saved.totalAmount,
+        isDuplicate: saved.isDuplicate,
         latencyMs,
       },
       {
@@ -297,6 +263,12 @@ export async function POST(req: NextRequest) {
       }
     );
   } catch (err) {
+    if (err instanceof OrderServiceUnavailableError) {
+      console.error('[Order API] Order service unavailable:', err.message);
+      return apiError('ORDER_SERVICE_UNAVAILABLE', 'Ordering is temporarily unavailable. Please try again shortly.', {
+        status: 503,
+      });
+    }
     console.error('[Order API] Unhandled server error:', (err as Error).message);
     return apiError(
       'ORDER_PROCESSING_FAILED',

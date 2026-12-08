@@ -14,6 +14,7 @@ This directory holds the official environment variable templates for all service
     website-frontend.env.example   # Next.js storefront (Port 3000)
     crm-frontend.env.example       # Next.js CRM admin app (Port 3001)
     infra.env.example              # PostgreSQL, Redis (session & cache), RabbitMQ
+    razorpay.env.example           # Razorpay key id / key secret / webhook secret (copy to razorpay.env)
 /infra/README-env.md               # This usage guide and shared secrets reference
 ```
 

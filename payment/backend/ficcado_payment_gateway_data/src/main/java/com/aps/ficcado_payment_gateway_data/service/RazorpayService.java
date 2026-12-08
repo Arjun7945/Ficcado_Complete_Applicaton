@@ -1,13 +1,18 @@
 package com.aps.ficcado_payment_gateway_data.service;
 
+import com.aps.ficcado_payment_gateway_data.client.PaymentProviderException;
+import com.aps.ficcado_payment_gateway_data.client.RazorpayApiClient;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.UUID;
@@ -30,21 +35,41 @@ public class RazorpayService {
     @Value("${app.razorpay.webhook-secret}")
     private String webhookSecret;
 
+    /**
+     * Test-only switch: when true, order ids are generated locally instead of calling Razorpay.
+     * Must stay false wherever a real Razorpay Checkout is opened, because Checkout rejects
+     * order ids that do not exist on Razorpay.
+     */
+    @Value("${app.razorpay.mock-orders:false}")
+    private boolean mockOrders;
+
+    @Autowired
+    private RazorpayApiClient razorpayApiClient;
+
     public String getKeyId() {
         return keyId;
     }
 
     /**
-     * Creates or generates a Razorpay Order ID.
-     * In live production, this can invoke Razorpay HTTP API.
-     * For local development and test reliability, generates a deterministic, unique order reference.
+     * Creates a Razorpay Order via POST /v1/orders and returns its id.
+     * The receipt (our transactionId) links the Razorpay order back to payment_transactions.
      */
     public String createOrder(BigDecimal amount, String currency, String receipt) {
-        long amountInPaise = amount.multiply(BigDecimal.valueOf(100)).longValue();
-        String orderId = "order_fic_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
-        log.info("Created Razorpay order [orderId={}, amountInPaise={}, receipt={}]",
-                orderId, amountInPaise, receipt);
-        return orderId;
+        long amountInPaise = amount.movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact();
+
+        if (mockOrders) {
+            String orderId = "order_fic_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+            log.info("Created MOCK Razorpay order [orderId={}, amountInPaise={}, receipt={}]",
+                    orderId, amountInPaise, receipt);
+            return orderId;
+        }
+
+        if (keyId == null || keyId.isBlank() || keySecret == null || keySecret.isBlank()) {
+            throw new PaymentProviderException(
+                    "Razorpay is not configured: set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET");
+        }
+
+        return razorpayApiClient.createOrder(amountInPaise, currency, receipt, Map.of("transactionId", receipt));
     }
 
     /**

@@ -535,7 +535,9 @@ export default function CheckoutPage() {
         deliveryCharge: deliveryCharge,
         courierPartner: selectedCourier.name,
         items: items.map((i) => ({
-          itemId: typeof i.id === 'number' ? i.id : undefined,
+          // Catalog ids may arrive as numeric strings; the payment backend needs the numeric item id
+          // to price the line server-side (same conversion CartContext uses for the server cart).
+          itemId: Number.isFinite(Number(i.id)) ? Number(i.id) : undefined,
           itemName: i.name || 'Ficcado Streetwear Tee',
           size: i.size || 'M',
           quantity: i.qty || 1,

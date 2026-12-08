@@ -72,6 +72,55 @@ public class DefaultRazorpayApiClient implements RazorpayApiClient {
         return headers;
     }
 
+    /**
+     * Creates the order on Razorpay. Deliberately not guarded by the reconciliation circuit breaker:
+     * a reconciliation outage must not block customer checkouts. Failures surface as
+     * {@link PaymentProviderException} so the checkout gets a clean error instead of a fake order id.
+     */
+    @Override
+    public String createOrder(long amountInPaise, String currency, String receipt, Map<String, String> notes) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("amount", amountInPaise);
+        payload.put("currency", currency);
+        payload.put("receipt", receipt);
+        payload.put("payment_capture", 1);
+        if (notes != null && !notes.isEmpty()) {
+            payload.put("notes", notes);
+        }
+
+        try {
+            ResponseEntity<String> response = restTemplate.postForEntity(
+                    baseUrl + "/orders", new HttpEntity<>(payload, createAuthHeaders()), String.class);
+            JsonNode body = objectMapper.readTree(response.getBody());
+            String orderId = body.path("id").asText(null);
+            if (orderId == null || orderId.isBlank()) {
+                throw new PaymentProviderException("Razorpay returned no order id");
+            }
+            log.info("Created Razorpay order [orderId={}, amountInPaise={}, receipt={}]", orderId, amountInPaise, receipt);
+            return orderId;
+        } catch (org.springframework.web.client.HttpStatusCodeException e) {
+            // Razorpay error body: {"error":{"code":"BAD_REQUEST_ERROR","description":"..."}}
+            log.error("Razorpay rejected order creation [receipt={}, status={}]: {}",
+                    receipt, e.getStatusCode(), e.getResponseBodyAsString());
+            throw new PaymentProviderException("Razorpay rejected order creation (HTTP " + e.getStatusCode().value() + ")", e);
+        } catch (PaymentProviderException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Razorpay order creation failed [receipt={}]: {}", receipt, e.getMessage());
+            throw new PaymentProviderException("Could not reach Razorpay to create the order", e);
+        }
+    }
+
+    @Override
+    public int verifyCredentials() {
+        try {
+            return restTemplate.exchange(baseUrl + "/orders?count=1", HttpMethod.GET,
+                    new HttpEntity<Void>(createAuthHeaders()), String.class).getStatusCode().value();
+        } catch (org.springframework.web.client.HttpStatusCodeException e) {
+            return e.getStatusCode().value();
+        }
+    }
+
     @Override
     public List<RazorpayPaymentItem> fetchPaymentsForOrder(String razorpayOrderId) {
         if (!circuitBreaker.allowExecution()) {

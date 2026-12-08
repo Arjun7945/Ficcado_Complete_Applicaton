@@ -1,5 +1,6 @@
 package com.aps.ficcado_payment_gateway_data.controller;
 
+import com.aps.ficcado_payment_gateway_data.client.CrmQuoteClient;
 import com.aps.ficcado_payment_gateway_data.dto.PaymentDto.*;
 import com.aps.ficcado_payment_gateway_data.entity.PaymentStatus;
 import com.aps.ficcado_payment_gateway_data.entity.PaymentTransaction;
@@ -31,6 +32,7 @@ public class PaymentController {
     private final RazorpayService razorpayService;
     private final FiccadoDataSyncService syncService;
     private final ObjectMapper objectMapper;
+    private final CrmQuoteClient crmQuoteClient;
     private final RestTemplate restTemplate = com.aps.ficcado_payment_gateway_data.config.HttpClientConfig.createTimeoutRestTemplate();
 
     @Value("${app.ficcado-data.url:http://localhost:8081}")
@@ -53,6 +55,23 @@ public class PaymentController {
         }
     }
 
+    private static ResponseEntity<Map<String, Object>> error(HttpStatus status, String message) {
+        return ResponseEntity.status(status).body(Map.of("success", false, "error", message));
+    }
+
+    /** Maps the storefront's courier name to the CRM delivery option id. */
+    private static String toCourierId(String courierPartner) {
+        if (courierPartner == null || courierPartner.isBlank()
+                || "Express Surface Logistics".equalsIgnoreCase(courierPartner)
+                || "del-standard".equalsIgnoreCase(courierPartner)) {
+            return "del-standard";
+        }
+        if ("Priority Air Courier".equalsIgnoreCase(courierPartner) || "del-priority".equalsIgnoreCase(courierPartner)) {
+            return "del-priority";
+        }
+        return courierPartner;
+    }
+
     @PostMapping(value = {"/create-order", "/orders"})
     public ResponseEntity<?> createOrder(
             @RequestHeader(value = "X-Gateway-Secret", required = false) String gatewaySecretHeader,
@@ -67,79 +86,40 @@ public class PaymentController {
         log.info("REST request to create payment order for customer [id={}, email={}]",
                 effectiveCustomerId, request.customerEmail());
 
-        // 1. Resolve quote server-side from Ficcado-Data to guarantee official catalog prices & stock
-        BigDecimal finalAmount = request.amount();
-        BigDecimal deliveryCharge = request.deliveryCharge() != null ? request.deliveryCharge() : BigDecimal.ZERO;
-        String courierPartner = request.courierPartner() != null ? request.courierPartner() : "Express Surface Logistics";
-
-        try {
-            List<Map<String, Object>> quoteItems = new ArrayList<>();
-            for (OrderItemDto item : request.items()) {
-                quoteItems.add(Map.of(
-                        "itemId", item.itemId() != null ? item.itemId() : 1L,
-                        "size", item.size(),
-                        "quantity", item.quantity()
-                ));
+        // 1. Price, stock and delivery come ONLY from the server-side CRM quote. The browser-sent
+        //    amount/priceEach are never charged: if the quote cannot be obtained, the order is refused.
+        List<CrmQuoteClient.QuoteItem> quoteItems = new ArrayList<>();
+        for (OrderItemDto item : request.items()) {
+            if (item.itemId() == null) {
+                log.warn("Create-order rejected: cart line '{}' has no itemId", item.itemName());
+                return error(HttpStatus.BAD_REQUEST,
+                        "An item in your bag could not be identified. Please remove it and add it again.");
             }
-
-            HttpHeaders quoteHeaders = new HttpHeaders();
-            quoteHeaders.setContentType(MediaType.APPLICATION_JSON);
-            quoteHeaders.set("X-Internal-Secret", internalSecret);
-
-            String quoteCourier = "del-standard";
-            if (request.courierPartner() != null && !request.courierPartner().isBlank()) {
-                if ("Priority Air Courier".equalsIgnoreCase(request.courierPartner()) || "del-priority".equalsIgnoreCase(request.courierPartner())) {
-                    quoteCourier = "del-priority";
-                } else if ("Express Surface Logistics".equalsIgnoreCase(request.courierPartner()) || "del-standard".equalsIgnoreCase(request.courierPartner())) {
-                    quoteCourier = "del-standard";
-                } else {
-                    quoteCourier = request.courierPartner();
-                }
-            }
-
-            Map<String, Object> quotePayload = Map.of(
-                    "items", quoteItems,
-                    "courierId", quoteCourier
-            );
-
-            HttpEntity<Map<String, Object>> quoteEntity = new HttpEntity<>(quotePayload, quoteHeaders);
-            String quoteUrl = ficcadoDataUrl + "/api/internal/orders/quote";
-
-            ResponseEntity<JsonNode> quoteResp = restTemplate.postForEntity(quoteUrl, quoteEntity, JsonNode.class);
-            if (quoteResp.getStatusCode().is2xxSuccessful() && quoteResp.getBody() != null) {
-                JsonNode body = quoteResp.getBody();
-                boolean allAvailable = body.path("allAvailable").asBoolean(true);
-                if (!allAvailable) {
-                    String msg = body.path("message").asText("One or more items are out of stock or unavailable");
-                    log.warn("Quote rejected for customer {}: {}", effectiveCustomerId, msg);
-                    return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
-                            "success", false,
-                            "error", msg
-                    ));
-                }
-
-                if (body.hasNonNull("totalAmount")) {
-                    finalAmount = new BigDecimal(body.get("totalAmount").asText());
-                }
-                if (body.hasNonNull("deliveryCharge")) {
-                    deliveryCharge = new BigDecimal(body.get("deliveryCharge").asText());
-                }
-                if (body.hasNonNull("courierName")) {
-                    courierPartner = body.get("courierName").asText();
-                }
-            }
-        } catch (Exception e) {
-            log.warn("Could not query server quote (falling back to requested amount defensively): {}", e.getMessage());
-            if (finalAmount == null) {
-                BigDecimal computedItemsTotal = request.items().stream()
-                        .map(item -> (item.priceEach() != null ? item.priceEach() : BigDecimal.ZERO).multiply(BigDecimal.valueOf(item.quantity())))
-                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-                finalAmount = computedItemsTotal.add(deliveryCharge);
-            }
+            quoteItems.add(new CrmQuoteClient.QuoteItem(item.itemId(), item.size(), item.quantity()));
         }
 
-        if (finalAmount == null || finalAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Invalid order amount"));
+        CrmQuoteClient.Quote quote;
+        try {
+            quote = crmQuoteClient.fetchQuote(quoteItems, toCourierId(request.courierPartner()));
+        } catch (CrmQuoteClient.QuoteRejectedException e) {
+            return error(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (CrmQuoteClient.QuoteUnavailableException e) {
+            return error(HttpStatus.SERVICE_UNAVAILABLE,
+                    "We couldn't confirm prices and stock right now. Please try again in a moment.");
+        }
+
+        if (!quote.valid()) {
+            log.warn("Create-order rejected for customer {}: {}", effectiveCustomerId, quote.unavailableReason());
+            return error(HttpStatus.CONFLICT, quote.unavailableReason());
+        }
+
+        BigDecimal finalAmount = quote.totalAmount();
+        BigDecimal deliveryCharge = quote.deliveryCharge();
+        String courierPartner = quote.courierName() != null ? quote.courierName() : "Express Surface Logistics";
+
+        if (finalAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            log.error("CRM quote returned a non-positive total {} for a valid order", finalAmount);
+            return error(HttpStatus.BAD_REQUEST, "Invalid order amount");
         }
 
         // 2. Compute integer paise with BigDecimal rounding defense

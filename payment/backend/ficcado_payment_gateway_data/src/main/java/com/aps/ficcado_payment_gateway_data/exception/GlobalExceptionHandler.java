@@ -19,6 +19,14 @@ public class GlobalExceptionHandler {
                 .body(Map.of("success", false, "error", ex.getMessage()));
     }
 
+    @ExceptionHandler(com.aps.ficcado_payment_gateway_data.client.PaymentProviderException.class)
+    public ResponseEntity<Map<String, Object>> handlePaymentProvider(
+            com.aps.ficcado_payment_gateway_data.client.PaymentProviderException ex) {
+        log.error("Payment provider failure: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("success", false, "error", "Payment provider is unavailable. Please try again shortly."));
+    }
+
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalState(IllegalStateException ex) {
         log.warn("Illegal state transition: {}", ex.getMessage());

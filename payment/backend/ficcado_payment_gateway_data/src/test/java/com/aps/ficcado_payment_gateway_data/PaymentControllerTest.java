@@ -1,5 +1,6 @@
 package com.aps.ficcado_payment_gateway_data;
 
+import com.aps.ficcado_payment_gateway_data.client.CrmQuoteClient;
 import com.aps.ficcado_payment_gateway_data.dto.PaymentDto.*;
 import com.aps.ficcado_payment_gateway_data.entity.PaymentStatus;
 import com.aps.ficcado_payment_gateway_data.entity.PaymentTransaction;
@@ -7,6 +8,7 @@ import com.aps.ficcado_payment_gateway_data.repository.PaymentTransactionReposit
 import com.aps.ficcado_payment_gateway_data.service.FiccadoDataSyncService;
 import com.aps.ficcado_payment_gateway_data.service.RazorpayService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +27,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -49,6 +55,104 @@ class PaymentControllerTest {
 
     @MockBean
     private FiccadoDataSyncService syncService;
+
+    /** Server-side price/stock source; defaults to a valid ₹1499 quote with free delivery. */
+    @MockBean
+    private CrmQuoteClient crmQuoteClient;
+
+    @BeforeEach
+    void defaultValidQuote() {
+        when(crmQuoteClient.fetchQuote(anyList(), anyString())).thenReturn(
+                new CrmQuoteClient.Quote(true, null, new BigDecimal("1499.00"), BigDecimal.ZERO, "Express Surface Logistics"));
+    }
+
+    private CreateOrderRequest orderRequest(BigDecimal clientAmount, String courier, Long itemId) {
+        return new CreateOrderRequest(
+                clientAmount, "INR", null, "Test Buyer", "buyer@ficcado.in",
+                "9876543210", "Kochi", null, BigDecimal.ZERO, courier,
+                List.of(new OrderItemDto(itemId, "Camera Blue", "S", 1, clientAmount)));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions postCreateOrder(CreateOrderRequest request) throws Exception {
+        return mockMvc.perform(post("/api/v1/payments/create-order")
+                .header("X-Gateway-Secret", GATEWAY_SECRET)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)));
+    }
+
+    // =========================================================================
+    // Server-side pricing: the CRM quote is the only source of the charged amount
+    // =========================================================================
+
+    @Test
+    @DisplayName("Out-of-stock quote (valid=false) returns 409 with the line reason and creates no transaction")
+    void outOfStockQuoteReturns409() throws Exception {
+        when(crmQuoteClient.fetchQuote(anyList(), anyString())).thenReturn(new CrmQuoteClient.Quote(
+                false, "Camera Blue (S): Insufficient stock. Available: 0", BigDecimal.ZERO, BigDecimal.ZERO, null));
+        long before = transactionRepository.count();
+
+        postCreateOrder(orderRequest(new BigDecimal("699"), "Express Surface Logistics", 1L))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.error").value("Camera Blue (S): Insufficient stock. Available: 0"));
+
+        assertEquals(before, transactionRepository.count());
+    }
+
+    @Test
+    @DisplayName("Unreachable CRM quote returns 503 instead of charging the browser-sent amount")
+    void unreachableQuoteReturns503() throws Exception {
+        when(crmQuoteClient.fetchQuote(anyList(), anyString()))
+                .thenThrow(new CrmQuoteClient.QuoteUnavailableException("down", null));
+        long before = transactionRepository.count();
+
+        postCreateOrder(orderRequest(new BigDecimal("1"), "Express Surface Logistics", 1L))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.error").isNotEmpty());
+
+        assertEquals(before, transactionRepository.count());
+    }
+
+    @Test
+    @DisplayName("CRM rejecting the quote (e.g. unknown courier) returns 400 with its message, no client-amount fallback")
+    void rejectedQuoteReturns400() throws Exception {
+        when(crmQuoteClient.fetchQuote(anyList(), anyString()))
+                .thenThrow(new CrmQuoteClient.QuoteRejectedException("Unknown courier option: Fake Courier"));
+        long before = transactionRepository.count();
+
+        postCreateOrder(orderRequest(new BigDecimal("1"), "Fake Courier", 1L))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Unknown courier option: Fake Courier"));
+
+        assertEquals(before, transactionRepository.count());
+    }
+
+    @Test
+    @DisplayName("Tampered client amount is ignored: order is created for the quote total")
+    void tamperedClientAmountIsIgnored() throws Exception {
+        when(crmQuoteClient.fetchQuote(anyList(), anyString())).thenReturn(
+                new CrmQuoteClient.Quote(true, null, new BigDecimal("699.00"), BigDecimal.ZERO, "Express Surface Logistics"));
+
+        postCreateOrder(orderRequest(new BigDecimal("1"), "Express Surface Logistics", 1L))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.amountInPaise").value(69900));
+    }
+
+    @Test
+    @DisplayName("Cart line without itemId is rejected with 400 instead of being priced as another item")
+    void missingItemIdReturns400() throws Exception {
+        postCreateOrder(orderRequest(new BigDecimal("699"), "Express Surface Logistics", null))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").isNotEmpty());
+    }
+
+    @Test
+    @DisplayName("Courier names are mapped to CRM delivery option ids for the quote")
+    void courierNameMappedToCrmId() throws Exception {
+        postCreateOrder(orderRequest(new BigDecimal("1499"), "Priority Air Courier", 1L))
+                .andExpect(status().isCreated());
+        verify(crmQuoteClient).fetchQuote(anyList(), eq("del-priority"));
+    }
 
     @Autowired
     private PaymentTransactionRepository transactionRepository;

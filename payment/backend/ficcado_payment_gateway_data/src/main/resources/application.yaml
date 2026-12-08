@@ -57,6 +57,8 @@ app:
     base-url: ${RAZORPAY_BASE_URL:https://api.razorpay.com/v1}
     connect-timeout-ms: ${RAZORPAY_CONNECT_TIMEOUT_MS:5000}
     read-timeout-ms: ${RAZORPAY_READ_TIMEOUT_MS:5000}
+    # Test-only: generate order ids locally instead of calling Razorpay. Never true when using real Checkout.
+    mock-orders: ${RAZORPAY_MOCK_ORDERS:false}
   gateway:
     shared-secret: ${GATEWAY_SHARED_SECRET:ficcado-gateway-internal-shared-secret-key-change-in-prod}
   ficcado-data:

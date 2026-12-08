@@ -31,6 +31,7 @@ app:
     key-secret: rzp_test_mock_secret
     webhook-secret: rzp_test_webhook_secret
     base-url: http://localhost:8083/mock-razorpay
+    mock-orders: true
     connect-timeout-ms: 1000
     read-timeout-ms: 1000
   gateway:

@@ -1851,6 +1851,43 @@
         }
       }
     },
+    "/api/internal/orders/whatsapp-orders" : {
+      "post" : {
+        "tags" : [ "Internal Order Handshakes" ],
+        "summary" : "Save a WhatsApp order from the website as an unpaid sale; stock is taken when an admin confirms it",
+        "operationId" : "createWhatsAppOrder",
+        "parameters" : [ {
+          "name" : "X-Internal-Secret",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateWhatsAppOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/internal/orders/quote" : {
       "post" : {
         "tags" : [ "Internal Order Handshakes" ],
@@ -2398,6 +2435,44 @@
         }
       }
     },
+    "/api/sales/{id}/delivery" : {
+      "patch" : {
+        "tags" : [ "Sales" ],
+        "summary" : "Update delivery status and tracking; the only edit allowed on website, WhatsApp and custom sales",
+        "operationId" : "updateDelivery",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SaleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/items/{id}/status" : {
       "patch" : {
         "tags" : [ "Items" ],
@@ -2538,6 +2613,189 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/SaleResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sales/page" : {
+      "get" : {
+        "tags" : [ "Sales" ],
+        "summary" : "One page of sales for the list tabs: filters, search and sort run on the server",
+        "operationId" : "page",
+        "parameters" : [ {
+          "name" : "source",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ADMIN", "WEBSITE", "WHATSAPP", "CUSTOM" ]
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "paymentStatus",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PAID", "UNPAID", "NOT_PAID", "CREDIT", "PARTIALLY_PAID" ]
+          }
+        }, {
+          "name" : "saleStatus",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "COMPLETED", "REPLACE_REQUESTED", "REFUND_REQUESTED", "PURCHASE_SATISFIED_AND_ORDER_COMPLETED", "NOT_PROVIDED_OR_ORDER_ONLY_PLACED", "RETURN_REFUND_ON_SPECIFIC_ITEMS", "RETURN_REFUND_ON_ALL_ITEMS", "REPLACEMENT_COMPLETED_AND_PURCHASE_SATISFIED" ]
+          }
+        }, {
+          "name" : "deliveryStatus",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "CONFIRMED", "PACKED_AND_READY_FOR_SHIPMENT", "IN_TRANSIT", "OUT_FOR_DELIVERY", "ORDER_DELIVERED_SUCCESSFULLY", "ORDER_MISSING", "ORDER_FAILED_TO_DELIVER_AND_RETURNING_BACK", "SPECIFIC_ITEMS_RETURNING", "ALL_ITEMS_RETURNING_BACK", "DELIVERED", "PENDING", "FAILED", "RETURNED", "CANCELLED" ]
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 25,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "createdAt"
+          }
+        }, {
+          "name" : "direction",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "desc"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SalePageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sales/counts" : {
+      "get" : {
+        "tags" : [ "Sales" ],
+        "summary" : "Number of sales per source tab for the same filters (source itself ignored)",
+        "operationId" : "counts",
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "paymentStatus",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PAID", "UNPAID", "NOT_PAID", "CREDIT", "PARTIALLY_PAID" ]
+          }
+        }, {
+          "name" : "saleStatus",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "COMPLETED", "REPLACE_REQUESTED", "REFUND_REQUESTED", "PURCHASE_SATISFIED_AND_ORDER_COMPLETED", "NOT_PROVIDED_OR_ORDER_ONLY_PLACED", "RETURN_REFUND_ON_SPECIFIC_ITEMS", "RETURN_REFUND_ON_ALL_ITEMS", "REPLACEMENT_COMPLETED_AND_PURCHASE_SATISFIED" ]
+          }
+        }, {
+          "name" : "deliveryStatus",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "CONFIRMED", "PACKED_AND_READY_FOR_SHIPMENT", "IN_TRANSIT", "OUT_FOR_DELIVERY", "ORDER_DELIVERED_SUCCESSFULLY", "ORDER_MISSING", "ORDER_FAILED_TO_DELIVER_AND_RETURNING_BACK", "SPECIFIC_ITEMS_RETURNING", "ALL_ITEMS_RETURNING_BACK", "DELIVERED", "PENDING", "FAILED", "RETURNED", "CANCELLED" ]
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "integer",
+                    "format" : "int64"
                   }
                 }
               }
@@ -3724,6 +3982,34 @@
         }
       }
     },
+    "/api/customer/orders/{id}" : {
+      "get" : {
+        "tags" : [ "Customer Orders" ],
+        "summary" : "Get one of the authenticated customer's orders with its delivery timeline; 404 for anyone else's",
+        "operationId" : "getCustomerOrder",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/customer/auth/me" : {
       "get" : {
         "tags" : [ "Customer Authentication" ],
@@ -3997,6 +4283,11 @@
           },
           "totalPrice" : {
             "type" : "number"
+          },
+          "color" : {
+            "type" : "string",
+            "maxLength" : 50,
+            "minLength" : 0
           }
         },
         "required" : [ "size" ]
@@ -4076,6 +4367,9 @@
               "$ref" : "#/components/schemas/LineItemRequest"
             },
             "minItems" : 1
+          },
+          "saleSource" : {
+            "type" : "string"
           }
         },
         "required" : [ "customerName", "customerPhoneNumber", "fulfilmentSource", "invoiceNumber", "lineItems", "totalAmount" ]
@@ -4095,6 +4389,9 @@
             "type" : "string"
           },
           "size" : {
+            "type" : "string"
+          },
+          "color" : {
             "type" : "string"
           },
           "quantity" : {
@@ -4118,6 +4415,12 @@
           },
           "invoiceNumber" : {
             "type" : "string"
+          },
+          "saleSource" : {
+            "type" : "string"
+          },
+          "fullEditAllowed" : {
+            "type" : "boolean"
           },
           "customerId" : {
             "type" : "integer",
@@ -4147,8 +4450,31 @@
           "transactionId" : {
             "type" : "string"
           },
+          "razorpayOrderId" : {
+            "type" : "string"
+          },
+          "paidAmount" : {
+            "type" : "number"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "deliveryStatus" : {
             "type" : "string"
+          },
+          "courierName" : {
+            "type" : "string"
+          },
+          "trackingNumber" : {
+            "type" : "string"
+          },
+          "trackingUrl" : {
+            "type" : "string"
+          },
+          "expectedDeliveryDate" : {
+            "type" : "string",
+            "format" : "date"
           },
           "deliveryChargeEnabled" : {
             "type" : "boolean"
@@ -5358,6 +5684,76 @@
           }
         }
       },
+      "CreateWhatsAppOrderRequest" : {
+        "type" : "object",
+        "properties" : {
+          "submissionId" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^[A-Za-z0-9_-]{16,64}$"
+          },
+          "customerName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 2
+          },
+          "customerPhone" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^[6-9]\\d{9}$"
+          },
+          "customerEmail" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "customerAddress" : {
+            "type" : "string",
+            "maxLength" : 700,
+            "minLength" : 0
+          },
+          "courierId" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
+          },
+          "lineItems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WhatsAppOrderLineItem"
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "courierId", "customerAddress", "customerName", "customerPhone", "lineItems", "submissionId" ]
+      },
+      "WhatsAppOrderLineItem" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "size" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "color" : {
+            "type" : "string",
+            "maxLength" : 50,
+            "minLength" : 0
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "itemId", "quantity", "size" ]
+      },
       "QuoteRequest" : {
         "type" : "object",
         "properties" : {
@@ -5433,6 +5829,13 @@
               "$ref" : "#/components/schemas/InternalOrderLineItem"
             },
             "minItems" : 1
+          },
+          "paymentMethod" : {
+            "type" : "string"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         },
         "required" : [ "amount", "lineItems", "transactionId" ]
@@ -5458,6 +5861,9 @@
           },
           "priceEach" : {
             "type" : "number"
+          },
+          "color" : {
+            "type" : "string"
           }
         },
         "required" : [ "itemName", "priceEach", "quantity", "size" ]
@@ -5624,6 +6030,41 @@
         },
         "required" : [ "adminName", "emailId", "password", "phoneNumber", "role" ]
       },
+      "DeliveryUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "deliveryStatus" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "courierName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "trackingNumber" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "trackingUrl" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "^https?://\\S+$"
+          },
+          "expectedDeliveryDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "deliveryStatus" ]
+      },
       "StatusToggleRequest" : {
         "type" : "object",
         "properties" : {
@@ -5633,6 +6074,33 @@
           }
         },
         "required" : [ "status" ]
+      },
+      "SalePageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleResponse"
+            }
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "ReviewResponse" : {
         "type" : "object",

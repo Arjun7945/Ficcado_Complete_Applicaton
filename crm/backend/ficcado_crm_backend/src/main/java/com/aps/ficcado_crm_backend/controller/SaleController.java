@@ -4,16 +4,26 @@ import com.aps.ficcado_crm_backend.dto.SaleDto;
 import com.aps.ficcado_crm_backend.entity.Admin;
 import com.aps.ficcado_crm_backend.entity.Sale;
 import com.aps.ficcado_crm_backend.entity.SaleLineItem;
+import com.aps.ficcado_crm_backend.entity.enums.DeliveryStatus;
+import com.aps.ficcado_crm_backend.entity.enums.PaymentStatus;
+import com.aps.ficcado_crm_backend.entity.enums.SaleSource;
+import com.aps.ficcado_crm_backend.entity.enums.SaleStatus;
 import com.aps.ficcado_crm_backend.mapper.SaleMapper;
 import com.aps.ficcado_crm_backend.repository.AdminRepository;
 import com.aps.ficcado_crm_backend.repository.ItemRepository;
+import com.aps.ficcado_crm_backend.service.SaleQueryService;
 import com.aps.ficcado_crm_backend.service.SaleService;
 import com.aps.ficcado_crm_backend.service.SalesLogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,7 +31,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Validated
@@ -32,6 +44,7 @@ import java.util.List;
 public class SaleController {
 
     private final SaleService saleService;
+    private final SaleQueryService saleQueryService;
     private final ItemRepository itemRepository;
     private final AdminRepository adminRepository;
     private final SalesLogService salesLogService;
@@ -47,6 +60,47 @@ public class SaleController {
                     .stream().map(SaleMapper::toResponse).toList();
         }
         return saleService.getAll().stream().map(SaleMapper::toResponse).toList();
+    }
+
+    @GetMapping("/page")
+    @Operation(summary = "One page of sales for the list tabs: filters, search and sort run on the server")
+    public SaleDto.SalePageResponse page(
+            @RequestParam(required = false) SaleSource source,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) PaymentStatus paymentStatus,
+            @RequestParam(required = false) SaleStatus saleStatus,
+            @RequestParam(required = false) DeliveryStatus deliveryStatus,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "createdAt") String sort,
+            @RequestParam(defaultValue = "desc") String direction) {
+        SaleDto.SaleListFilter filter = new SaleDto.SaleListFilter(source, q, paymentStatus, saleStatus, deliveryStatus, from, to);
+        return saleQueryService.page(filter, PageRequest.of(page, size, listSort(sort, direction)));
+    }
+
+    @GetMapping("/counts")
+    @Operation(summary = "Number of sales per source tab for the same filters (source itself ignored)")
+    public Map<String, Long> counts(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) PaymentStatus paymentStatus,
+            @RequestParam(required = false) SaleStatus saleStatus,
+            @RequestParam(required = false) DeliveryStatus deliveryStatus,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return saleQueryService.countsBySource(
+                new SaleDto.SaleListFilter(null, q, paymentStatus, saleStatus, deliveryStatus, from, to));
+    }
+
+    /** Only indexed columns can be sorted on; the id keeps rows with equal values in a stable order. */
+    private static Sort listSort(String field, String direction) {
+        if (!field.equals("createdAt") && !field.equals("totalAmount")) {
+            throw new IllegalArgumentException("Sales can be sorted by createdAt or totalAmount.");
+        }
+        Sort.Direction dir = Sort.Direction.fromOptionalString(direction)
+                .orElseThrow(() -> new IllegalArgumentException("Sort direction must be asc or desc."));
+        return Sort.by(dir, field).and(Sort.by(dir, "id"));
     }
 
     @GetMapping("/{id}")

@@ -1,5 +1,9 @@
 package com.aps.ficcado_crm_backend.dto;
 
+import com.aps.ficcado_crm_backend.entity.enums.DeliveryStatus;
+import com.aps.ficcado_crm_backend.entity.enums.PaymentStatus;
+import com.aps.ficcado_crm_backend.entity.enums.SaleSource;
+import com.aps.ficcado_crm_backend.entity.enums.SaleStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
@@ -50,6 +54,25 @@ public class SaleDto {
             @Pattern(regexp = "^https?://\\S+$", message = "Tracking URL must start with http:// or https://") String trackingUrl,
             LocalDate expectedDeliveryDate,
             @Size(max = 500, message = "Note must not exceed 500 characters") String note
+    ) {}
+
+    /** Sales list filters (C3/C5). Null means "any". from/to are calendar days in India, inclusive. */
+    public record SaleListFilter(
+            SaleSource source,
+            String q,
+            PaymentStatus paymentStatus,
+            SaleStatus saleStatus,
+            DeliveryStatus deliveryStatus,
+            LocalDate from,
+            LocalDate to
+    ) {}
+
+    public record SalePageResponse(
+            List<SaleResponse> content,
+            long totalElements,
+            int page,
+            int size,
+            int totalPages
     ) {}
 
     public record SaleRequest(

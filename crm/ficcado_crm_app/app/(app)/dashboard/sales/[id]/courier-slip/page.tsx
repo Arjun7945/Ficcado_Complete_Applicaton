@@ -5,6 +5,7 @@
  */
 import { useEffect, useState, use } from 'react';
 import LoadingGecko from '@/components/LoadingGecko';
+import { displayText } from '@/lib/format';
 
 export default function CourierSlipPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -74,7 +75,7 @@ export default function CourierSlipPage({ params }: { params: Promise<{ id: stri
           <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', color: '#666', marginBottom: 6 }}>SHIP TO</div>
           <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 4 }}>{sale.customerName}</div>
           <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>📱 {sale.customerPhone}</div>
-          <div style={{ fontSize: 13, color: '#333', lineHeight: 1.5, maxWidth: 320 }}>{sale.customerAddress}</div>
+          <div style={{ fontSize: 13, color: '#333', lineHeight: 1.5, maxWidth: 320 }}>{displayText(sale.customerAddress)}</div>
         </div>
 
         <hr style={{ margin: '0 16px', borderColor: '#ddd' }} />
@@ -112,7 +113,7 @@ export default function CourierSlipPage({ params }: { params: Promise<{ id: stri
         {/* Payment */}
         <div style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ fontSize: 12, color: '#555' }}>
-            Payment: <strong>{sale.paymentStatus}</strong> via <strong>{sale.modeOfPayment}</strong>
+            Payment: <strong>{sale.paymentStatus}</strong> via <strong>{displayText(sale.modeOfPayment)}</strong>
           </div>
           <div style={{ fontSize: 16, fontWeight: 800 }}>₹{sale.totalAmount}</div>
         </div>

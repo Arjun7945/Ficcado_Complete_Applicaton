@@ -21,6 +21,7 @@ import LoadingGecko from '@/components/LoadingGecko';
 import ErrorMessage, { parseApiError } from '@/components/ErrorMessage';
 import MobileBackButton from '@/components/MobileBackButton';
 import { SaleStatus, DeliveryStatus, DELIVERY_STATUS_OPTIONS, PaymentStatus, PAYMENT_STATUS_OPTIONS, PaymentMode, PAYMENT_MODE_OPTIONS } from '@/lib/enums';
+import { displayText } from '@/lib/format';
 
 
 
@@ -279,8 +280,8 @@ export default function NewSalePage() {
       const payload = {
         customerName: customerName.trim() || 'Walk-in Customer',
         customerPhoneNumber: customerPhone.trim(),
-        customerAddress: customerAddress.trim() || 'Address_Not_Provided_Yet',
-        customerEmail: customerEmail.trim() || 'No_Email_Provided',
+        customerAddress: customerAddress.trim() || null,
+        customerEmail: customerEmail.trim() || null,
         discount: discountVal,
         totalNumberOfItems: saleItems.reduce((sum, i) => sum + i.qty, 0),
         itemNames: saleItems.flatMap((i) => Array(i.qty).fill(i.itemName)).join(', '),
@@ -288,8 +289,8 @@ export default function NewSalePage() {
         items: saleItems.map((i) => ({ itemId: i.itemId, itemName: i.itemName, size: i.size, qty: i.qty, unitPrice: i.unitPrice })),
         totalAmount: calculatedGrandTotal,
         paymentStatus,
-        modeOfPayment: isPaid && modeOfPayment ? modeOfPayment : 'Not_Selected_Yet',
-        transactionId: isPaid && transactionId?.trim() ? transactionId.trim() : 'No_transaction_id_Collected_Yet',
+        modeOfPayment: isPaid && modeOfPayment ? modeOfPayment : null,
+        transactionId: isPaid && transactionId?.trim() ? transactionId.trim() : null,
         saleStatus: isPaid && (deliveryStatus === DeliveryStatus.ORDER_DELIVERED_SUCCESSFULLY || deliveryStatus === DeliveryStatus.DELIVERED || deliveryStatus === 'DELIVERED') ? SaleStatus.PURCHASE_SATISFIED_AND_ORDER_COMPLETED : SaleStatus.NOT_PROVIDED_OR_ORDER_ONLY_PLACED,
 
         deliveryStatus,
@@ -298,8 +299,8 @@ export default function NewSalePage() {
         fulfilmentStatus: 'Normal',
         fulfilmentRequestStatus: 'Normal',
         fulfilmentSource: fulfilmentSource || 'Take from Inventory',
-        receivedBy: 'Not_Received_Yet',
-        remarks: 'No_Remarks',
+        receivedBy: null,
+        remarks: null,
       };
 
       const res = await fetch('/api/sales', {
@@ -430,7 +431,7 @@ export default function NewSalePage() {
                   {foundCustomer.email ? `Email: ${foundCustomer.email} • ` : ''}
                   {Array.isArray(foundCustomer.addresses) && foundCustomer.addresses.length > 0
                     ? `${foundCustomer.addresses.length} saved address(es)`
-                    : `Address: ${foundCustomer.address || 'Address_Not_Provided_Yet'}`}
+                    : `Address: ${displayText(foundCustomer.address)}`}
                 </div>
               </div>
               <button

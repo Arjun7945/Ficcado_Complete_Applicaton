@@ -16,6 +16,8 @@ import com.aps.ficcado_crm_backend.repository.ItemRepository;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * Manual mapper for the Sale module.
@@ -95,25 +97,28 @@ public final class SaleMapper {
         );
     }
 
+    /**
+     * Placeholder strings older CRM screens send for "not provided". Stored as NULL, never as text:
+     * a stored placeholder becomes a fake customer email and breaks idx_customers_email_unique.
+     */
+    private static final Set<String> NOT_PROVIDED = Set.of(
+            "n/a", "no_transaction_id_collected_yet", "address_not_provided_yet",
+            "no_email_provided", "not_received_yet");
+
+    static String textOrNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() || NOT_PROVIDED.contains(trimmed.toLowerCase(Locale.ROOT)) ? null : trimmed;
+    }
+
     public static Sale toEntity(SaleDto.SaleRequest r, Admin admin,
                                 ItemRepository itemRepository, AdminRepository adminRepository) {
         PaymentMode modeOfPayment = PaymentMode.parseOrNull(r.modeOfPayment());
 
-        String transactionId = r.transactionId() != null && !r.transactionId().isBlank() && !"N/A".equalsIgnoreCase(r.transactionId().trim())
-                ? r.transactionId().trim()
-                : "No_transaction_id_Collected_Yet";
-
-        String customerAddress = r.customerAddress() != null && !r.customerAddress().isBlank() && !"N/A".equalsIgnoreCase(r.customerAddress().trim())
-                ? r.customerAddress().trim()
-                : "Address_Not_Provided_Yet";
-
-        String customerEmail = r.customerEmail() != null && !r.customerEmail().isBlank() && !"N/A".equalsIgnoreCase(r.customerEmail().trim())
-                ? r.customerEmail().trim()
-                : "No_Email_Provided";
-
-        String receivedBy = r.receivedBy() != null && !r.receivedBy().isBlank() && !"N/A".equalsIgnoreCase(r.receivedBy().trim())
-                ? r.receivedBy().trim()
-                : "Not_Received_Yet";
+        String transactionId = textOrNull(r.transactionId());
+        String customerAddress = textOrNull(r.customerAddress());
+        String customerEmail = textOrNull(r.customerEmail());
+        String receivedBy = textOrNull(r.receivedBy());
 
         String remarks = r.remarks() != null && !r.remarks().isBlank() && !"N/A".equalsIgnoreCase(r.remarks().trim())
                 ? r.remarks().trim()

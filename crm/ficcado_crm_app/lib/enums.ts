@@ -126,6 +126,10 @@ export enum PaymentMode {
   UPI = 'UPI',
   CARD = 'CARD',
   BANK_TRANSFER = 'BANK_TRANSFER',
+  NET_BANKING = 'NET_BANKING',
+  WALLET = 'WALLET',
+  EMI = 'EMI',
+  PAY_LATER = 'PAY_LATER',
 }
 
 export const PAYMENT_MODE_LABELS: Record<PaymentMode, string> = {
@@ -133,6 +137,10 @@ export const PAYMENT_MODE_LABELS: Record<PaymentMode, string> = {
   [PaymentMode.UPI]: 'UPI',
   [PaymentMode.CARD]: 'Card',
   [PaymentMode.BANK_TRANSFER]: 'Bank Transfer',
+  [PaymentMode.NET_BANKING]: 'Net Banking',
+  [PaymentMode.WALLET]: 'Wallet',
+  [PaymentMode.EMI]: 'EMI',
+  [PaymentMode.PAY_LATER]: 'Pay Later',
 };
 
 export const PAYMENT_MODE_OPTIONS = getUniqueEnumOptions(PAYMENT_MODE_LABELS);

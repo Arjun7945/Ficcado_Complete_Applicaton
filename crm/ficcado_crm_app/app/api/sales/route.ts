@@ -115,11 +115,11 @@ export async function POST(request: Request) {
       }
     }
 
-    const modeOfPayment = body.modeOfPayment && body.modeOfPayment !== 'N/A' ? body.modeOfPayment : 'Not_Selected_Yet';
-    const transactionId = body.transactionId && body.transactionId !== 'N/A' ? body.transactionId : 'No_transaction_id_Collected_Yet';
-    const customerAddress = body.customerAddress && body.customerAddress !== 'N/A' ? body.customerAddress : 'Address_Not_Provided_Yet';
-    const customerEmail = body.customerEmail && body.customerEmail !== 'N/A' ? body.customerEmail : 'No_Email_Provided';
-    const receivedBy = body.receivedBy && body.receivedBy !== 'N/A' ? body.receivedBy : 'Not_Received_Yet';
+    const modeOfPayment = body.modeOfPayment || null;
+    const transactionId = body.transactionId || null;
+    const customerAddress = body.customerAddress || null;
+    const customerEmail = body.customerEmail || null;
+    const receivedBy = body.receivedBy || null;
     const remarks = body.remarks && body.remarks !== 'N/A' ? body.remarks : 'No_Remarks';
     const fulfilmentRequestStatus = body.fulfilmentRequestStatus || body.fulfilmentStatus || 'Normal';
 

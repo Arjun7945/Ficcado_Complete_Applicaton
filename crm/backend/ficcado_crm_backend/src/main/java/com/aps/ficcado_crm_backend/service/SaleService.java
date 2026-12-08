@@ -143,19 +143,7 @@ public class SaleService {
         if (sale.getFulfilmentSource() == null) {
             sale.setFulfilmentSource(FulfilmentSource.TAKE_FROM_INVENTORY);
         }
-        if (sale.getTransactionId() == null || sale.getTransactionId().isBlank() || "N/A".equalsIgnoreCase(sale.getTransactionId().trim())) {
-            sale.setTransactionId("No_transaction_id_Collected_Yet");
-        }
-        if (sale.getReceivedBy() == null || sale.getReceivedBy().isBlank() || "N/A".equalsIgnoreCase(sale.getReceivedBy().trim())) {
-            sale.setReceivedBy("Not_Received_Yet");
-        }
         sale.setRemarks(formatSaleRemarksOnCreate(sale.getRemarks(), performedByAdmin));
-        if (sale.getCustomerAddress() == null || sale.getCustomerAddress().isBlank() || "N/A".equalsIgnoreCase(sale.getCustomerAddress().trim())) {
-            sale.setCustomerAddress("Address_Not_Provided_Yet");
-        }
-        if (sale.getCustomerEmail() == null || sale.getCustomerEmail().isBlank() || "N/A".equalsIgnoreCase(sale.getCustomerEmail().trim())) {
-            sale.setCustomerEmail("No_Email_Provided");
-        }
 
         Sale saved = saleRepository.save(sale);
         checkAndTriggerReviewTokens(saved);

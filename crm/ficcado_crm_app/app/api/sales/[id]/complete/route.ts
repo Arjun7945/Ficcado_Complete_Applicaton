@@ -19,7 +19,7 @@ export async function POST(request: Request, props: { params: Promise<{ id: stri
     const payload = {
       paymentStatus: body.paymentStatus || 'Paid',
       modeOfPayment: body.modeOfPayment || 'Cash',
-      transactionId: body.transactionId || 'No_transaction_id_Collected_Yet',
+      transactionId: body.transactionId || null,
       deliveryStatus: body.deliveryStatus || 'Order Delivered Successfully',
       receivedBy: body.receivedBy,
       remarks: body.remarks,

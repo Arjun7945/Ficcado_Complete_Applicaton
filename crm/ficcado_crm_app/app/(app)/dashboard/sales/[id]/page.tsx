@@ -18,6 +18,7 @@ import ErrorMessage, { parseApiError } from '@/components/ErrorMessage';
 import MobileBackButton from '@/components/MobileBackButton';
 import { calculateSaleTotalAmount } from '@/lib/salesPricing';
 import { formatISTDateTime } from '@/lib/dateUtils';
+import { PaymentMode, PAYMENT_MODE_OPTIONS } from '@/lib/enums';
 
 interface Sale {
   rowIndex:             number;
@@ -65,7 +66,7 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('Paid');
-  const [modeOfPayment, setModeOfPayment] = useState('Cash');
+  const [modeOfPayment, setModeOfPayment] = useState<string>(PaymentMode.CASH);
   const [transactionId, setTransactionId] = useState('');
   const [saleStatus, setSaleStatus]       = useState('Not Provided / Order Only Placed');
   const [deliveryStatus, setDeliveryStatus] = useState('Packed & Ready for Shipment');
@@ -78,7 +79,7 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
   // Sale Completion Modal State
   const [showCompleteModal, setShowCompleteModal] = useState(false);
   const [completionPaymentChoice, setCompletionPaymentChoice] = useState<'paid_now' | 'not_paid'>('paid_now');
-  const [completionModeOfPayment, setCompletionModeOfPayment] = useState('Cash');
+  const [completionModeOfPayment, setCompletionModeOfPayment] = useState<string>(PaymentMode.CASH);
   const [completionTransactionId, setCompletionTransactionId] = useState('');
   const [completionError, setCompletionError] = useState<string | null>(null);
 
@@ -107,10 +108,10 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
       setSale(s);
       setCustomerName(s.customerName);
       setCustomerPhone(s.customerPhone);
-      setCustomerAddress(s.customerAddress);
+      setCustomerAddress(s.customerAddress ?? '');
       setPaymentStatus(s.paymentStatus);
-      setModeOfPayment(s.modeOfPayment || (s.paymentStatus === 'Paid' ? 'Cash' : 'Not_Selected_Yet'));
-      setTransactionId(s.transactionId === 'N/A' || s.transactionId === 'No_transaction_id_Collected_Yet' ? '' : (s.transactionId || ''));
+      setModeOfPayment(s.modeOfPayment ?? '');
+      setTransactionId(s.transactionId ?? '');
       setSaleStatus(s.saleStatus || 'Not Provided / Order Only Placed');
       setDeliveryStatus(s.deliveryStatus || 'Packed & Ready for Shipment');
       setDeliveryChargeToggle(s.deliveryChargeToggle);
@@ -253,7 +254,7 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
     setSuccessMsg(null);
 
     if (!customerName.trim()) { setError({ message: 'Customer name is required.' }); return; }
-    if (paymentStatus === 'Paid' && modeOfPayment !== 'Cash' && modeOfPayment !== 'Not_Selected_Yet' && modeOfPayment !== 'N/A' && !transactionId.trim()) {
+    if (paymentStatus === 'Paid' && modeOfPayment !== PaymentMode.CASH && modeOfPayment !== '' && !transactionId.trim()) {
       setError({ message: 'Transaction ID is required for UPI, Card, and Bank Transfer payments.' });
       return;
     }
@@ -272,10 +273,10 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
           version:              sale.version,
           customerName,
           customerPhone,
-          customerAddress:      customerAddress?.trim() || 'Address_Not_Provided_Yet',
+          customerAddress:      customerAddress?.trim() || null,
           paymentStatus,
-          modeOfPayment:        paymentStatus === 'Paid' ? (modeOfPayment || 'Not_Selected_Yet') : 'Not_Selected_Yet',
-          transactionId:        paymentStatus === 'Paid' ? (transactionId.trim() || 'No_transaction_id_Collected_Yet') : 'No_transaction_id_Collected_Yet',
+          modeOfPayment:        paymentStatus === 'Paid' ? (modeOfPayment || null) : null,
+          transactionId:        paymentStatus === 'Paid' ? (transactionId.trim() || null) : null,
           saleStatus:           targetSaleStatus,
           deliveryStatus,
           deliveryChargeToggle,
@@ -321,7 +322,7 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
       });
     } else {
       setCompletionPaymentChoice('paid_now');
-      setCompletionModeOfPayment('Cash');
+      setCompletionModeOfPayment(PaymentMode.CASH);
       setCompletionTransactionId('');
       setShowCompleteModal(true);
     }
@@ -336,8 +337,8 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({
           paymentStatus:        params.payStatus,
-          modeOfPayment:        params.payStatus === 'Paid' ? (params.payMode || 'Cash') : 'Not_Selected_Yet',
-          transactionId:        params.payStatus === 'Paid' ? (params.txId?.trim() || 'No_transaction_id_Collected_Yet') : 'No_transaction_id_Collected_Yet',
+          modeOfPayment:        params.payStatus === 'Paid' ? (params.payMode || PaymentMode.CASH) : null,
+          transactionId:        params.payStatus === 'Paid' ? (params.txId?.trim() || null) : null,
           deliveryStatus:       'Order Delivered Successfully',
         }),
       });
@@ -370,7 +371,7 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
       return;
     }
 
-    if (completionModeOfPayment !== 'Cash' && !completionTransactionId.trim()) {
+    if (completionModeOfPayment !== PaymentMode.CASH && !completionTransactionId.trim()) {
       setCompletionError('Transaction ID is required for UPI, Card, and Bank Transfer payments.');
       return;
     }
@@ -938,11 +939,8 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
                 onChange={(e) => setModeOfPayment(e.target.value)}
                 disabled={paymentStatus !== 'Paid'}
               >
-                <option value="Not_Selected_Yet">Not Selected Yet</option>
-                <option value="Cash">Cash</option>
-                <option value="UPI">UPI</option>
-                <option value="Card">Card</option>
-                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="">Not selected</option>
+                {PAYMENT_MODE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
 
@@ -963,7 +961,7 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
             </div>
           </div>
 
-          {paymentStatus === 'Paid' && modeOfPayment !== 'Cash' && (
+          {paymentStatus === 'Paid' && modeOfPayment !== PaymentMode.CASH && (
             <div className="form-group">
               <label className="form-label">Transaction ID / Reference Number *</label>
               <input
@@ -1070,14 +1068,11 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
                         value={completionModeOfPayment}
                         onChange={(e) => setCompletionModeOfPayment(e.target.value)}
                       >
-                        <option value="Cash">Cash</option>
-                        <option value="UPI">UPI</option>
-                        <option value="Card">Card</option>
-                        <option value="Bank Transfer">Bank Transfer</option>
+                        {PAYMENT_MODE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                       </select>
                     </div>
 
-                    {completionModeOfPayment !== 'Cash' && (
+                    {completionModeOfPayment !== PaymentMode.CASH && (
                       <div className="form-group">
                         <label className="form-label">Transaction ID / Reference Number *</label>
                         <input

@@ -45,12 +45,10 @@ public class Sale {
     private String customerPhoneNumber;
 
     @Column(name = "customer_address", columnDefinition = "TEXT")
-    @Builder.Default
-    private String customerAddress = "Address_Not_Provided_Yet";
+    private String customerAddress;
 
     @Column(name = "customer_email", length = 255)
-    @Builder.Default
-    private String customerEmail = "No_Email_Provided";
+    private String customerEmail;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "sale_source", nullable = false, length = 20)
@@ -71,8 +69,7 @@ public class Sale {
     private PaymentMode modeOfPayment;
 
     @Column(name = "transaction_id", length = 100)
-    @Builder.Default
-    private String transactionId = "No_transaction_id_Collected_Yet";
+    private String transactionId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "delivery_status", nullable = false, length = 100)
@@ -134,8 +131,7 @@ public class Sale {
     private String submissionId;
 
     @Column(name = "received_by", length = 255)
-    @Builder.Default
-    private String receivedBy = "Not_Received_Yet";
+    private String receivedBy;
 
     @Column(name = "remarks", columnDefinition = "TEXT")
     @Builder.Default

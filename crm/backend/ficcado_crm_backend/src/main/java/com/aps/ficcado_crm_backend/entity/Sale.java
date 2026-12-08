@@ -130,6 +130,10 @@ public class Sale {
     @Column(name = "submission_id", length = 64)
     private String submissionId;
 
+    /** NULL until stock is taken: WhatsApp orders take it when the admin confirms them. */
+    @Column(name = "stock_deducted_at")
+    private Instant stockDeductedAt;
+
     @Column(name = "received_by", length = 255)
     private String receivedBy;
 

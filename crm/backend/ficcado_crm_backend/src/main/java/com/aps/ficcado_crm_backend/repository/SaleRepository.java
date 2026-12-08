@@ -29,6 +29,8 @@ public interface SaleRepository extends JpaRepository<Sale, Long>, JpaSpecificat
 
     List<Sale> findByCustomerIdOrderByCreatedAtDesc(Long customerId);
 
+    Optional<Sale> findByIdAndCustomerId(Long id, Long customerId);
+
     List<Sale> findBySaleStatus(SaleStatus status);
 
     List<Sale> findByPaymentStatus(PaymentStatus status);

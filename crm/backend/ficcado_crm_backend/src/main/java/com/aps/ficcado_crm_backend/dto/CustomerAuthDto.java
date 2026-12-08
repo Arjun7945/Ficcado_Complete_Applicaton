@@ -1,6 +1,7 @@
 package com.aps.ficcado_crm_backend.dto;
 
 import com.aps.ficcado_crm_backend.util.PhoneNormalizer;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -9,6 +10,7 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -94,6 +96,8 @@ public class CustomerAuthDto {
         }
     }
 
+    // Dates are written as ISO-8601 strings here because JacksonConfig replaces Boot's ObjectMapper and
+    // would otherwise send epoch numbers and arrays, which the storefront can't pass to new Date(...).
     public record CustomerOrderSummaryResponse(
             Long id,
             String invoiceNumber,
@@ -105,7 +109,7 @@ public class CustomerAuthDto {
             BigDecimal subtotal,
             BigDecimal deliveryCharge,
             BigDecimal grandTotal,
-            Instant createdAt,
+            @JsonFormat(shape = JsonFormat.Shape.STRING) Instant createdAt,
             List<CustomerOrderLineItemDto> lineItems
     ) {}
 
@@ -115,7 +119,18 @@ public class CustomerAuthDto {
             String itemName,
             String size,
             Integer quantity,
-            BigDecimal priceEach,
-            String itemImage
+            BigDecimal priceEach
     ) {}
+
+    /** One order for its owner (Phase 2 W3): the summary plus tracking details and the delivery timeline. */
+    public record CustomerOrderDetailResponse(
+            CustomerOrderSummaryResponse order,
+            String trackingUrl,
+            @JsonFormat(shape = JsonFormat.Shape.STRING) LocalDate expectedDeliveryDate,
+            @JsonFormat(shape = JsonFormat.Shape.STRING) Instant updatedAt,
+            List<CustomerOrderStatusEvent> timeline
+    ) {}
+
+    /** A delivery status change as customers see it: status and time only, never who or why. */
+    public record CustomerOrderStatusEvent(String status, @JsonFormat(shape = JsonFormat.Shape.STRING) Instant changedAt) {}
 }

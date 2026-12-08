@@ -603,7 +603,8 @@ http {
 
             proxy_cache catalog_cache;
             proxy_cache_key "$scheme$request_method$host$request_uri";
-            proxy_cache_valid 200 10m;
+            # Browser catalog reads only: the storefront server reads the backend directly (Phase 2 D7).
+            proxy_cache_valid 200 30s;
             proxy_ignore_headers Cache-Control Expires Set-Cookie;
             proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
             proxy_cache_lock on;

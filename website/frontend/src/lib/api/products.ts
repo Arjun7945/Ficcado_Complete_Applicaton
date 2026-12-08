@@ -8,6 +8,22 @@ import { apiClient } from './client';
 import { API_CONFIG } from './config';
 import type { Product, CustomerReview } from '@/types';
 import { CATEGORIES_CONFIG, type CategoryConfig } from '@/config/categories';
+import { CATALOG_REVALIDATE_SECONDS, CATALOG_TAGS } from '@/lib/catalogTags';
+
+/**
+ * Catalog reads on the server go straight to the CRM backend, so the gateway's shared cache can't
+ * serve an old copy after a CRM change (Phase 2 W2 / D7). Without CRM_BACKEND_URL they use the
+ * gateway, whose catalog cache lives about 30 s.
+ */
+function catalogUrl(path: string): string {
+  const backend = process.env.CRM_BACKEND_URL?.trim();
+  return `${backend || API_CONFIG.gatewayUrl}${path}`;
+}
+
+/** Cached on the storefront server under these tags; the CRM revalidates them on every change. */
+function cachedCatalog(tags: string[]): RequestInit {
+  return { cache: 'force-cache', next: { revalidate: CATALOG_REVALIDATE_SECONDS, tags } };
+}
 
 export interface GetItemsOptions {
   includeOutOfStock?: boolean;
@@ -31,7 +47,7 @@ export async function getItemsResult(options?: GetItemsOptions): Promise<Catalog
 
   try {
     const res = await apiClient<{ success: boolean; data: Product[] }>(
-      API_CONFIG.routes.products,
+      catalogUrl(API_CONFIG.routes.products),
       {
         params: {
           includeOutOfStock,
@@ -39,6 +55,7 @@ export async function getItemsResult(options?: GetItemsOptions): Promise<Catalog
           ...(search ? { search } : {}),
         },
         timeoutMs: 3000,
+        ...cachedCatalog([CATALOG_TAGS.products]),
       }
     );
 
@@ -69,8 +86,8 @@ export async function getItems(options?: GetItemsOptions): Promise<Product[]> {
 export async function getItemById(id: number | string): Promise<Product | undefined> {
   try {
     const res = await apiClient<{ success: boolean; data: Product }>(
-      `${API_CONFIG.routes.products}/${id}`,
-      { timeoutMs: 3000 }
+      catalogUrl(`${API_CONFIG.routes.products}/${id}`),
+      { timeoutMs: 3000, ...cachedCatalog([CATALOG_TAGS.products, CATALOG_TAGS.product(id)]) }
     );
     if (res?.data) return res.data;
   } catch {
@@ -87,8 +104,8 @@ export async function getItemById(id: number | string): Promise<Product | undefi
 export async function getItemBySlug(slug: string): Promise<Product | undefined> {
   try {
     const res = await apiClient<{ success: boolean; data: Product }>(
-      `${API_CONFIG.routes.products}/by-slug/${slug}`,
-      { timeoutMs: 3000 }
+      catalogUrl(`${API_CONFIG.routes.products}/by-slug/${slug}`),
+      { timeoutMs: 3000, ...cachedCatalog([CATALOG_TAGS.products]) }
     );
     if (res?.data) return res.data;
   } catch {
@@ -104,8 +121,8 @@ export async function getItemBySlug(slug: string): Promise<Product | undefined> 
 export async function getCategories(): Promise<CategoryConfig[]> {
   try {
     const res = await apiClient<{ success: boolean; data: CategoryConfig[] }>(
-      API_CONFIG.routes.categories,
-      { timeoutMs: 3000 }
+      catalogUrl(API_CONFIG.routes.categories),
+      { timeoutMs: 3000, ...cachedCatalog([CATALOG_TAGS.categories]) }
     );
     if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
       return res.data;
@@ -122,8 +139,8 @@ export async function getCategories(): Promise<CategoryConfig[]> {
 export async function getItemReviews(itemId: number | string): Promise<CustomerReview[]> {
   try {
     const res = await apiClient<{ success: boolean; data: CustomerReview[] }>(
-      `${API_CONFIG.routes.products}/${itemId}/reviews`,
-      { timeoutMs: 3000 }
+      catalogUrl(`${API_CONFIG.routes.products}/${itemId}/reviews`),
+      { timeoutMs: 3000, ...cachedCatalog([CATALOG_TAGS.reviews(itemId)]) }
     );
     if (res?.data && Array.isArray(res.data)) return res.data;
   } catch {
